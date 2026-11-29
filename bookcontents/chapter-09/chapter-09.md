@@ -8,8 +8,8 @@ You can find the complete source code for this chapter [here](../../booksamples/
 
 ## Transparent objects
 
-We need to add support to draw transparent objects so the pipeline must use the blending feature. The code for this is already present in
-the `VkPipeline` struct, but let's revisit and review carefully the parameters:
+We need to add support for drawing transparent objects, so the pipeline must use the blending feature. The code for this is already present
+in the `VkPipeline` struct, but let's carefully revisit and review the parameters:
 
 **File: src/eng/vk/vkPipeline.zig**
 ```zig
@@ -33,40 +33,40 @@ pub const VkPipeline = struct {
 };
 ```
 
-We need to setup the blending by filling up a `PipelineColorBlendAttachmentState` structure. We need to set up the following attributes:
+We need to set up blending by filling in a `PipelineColorBlendAttachmentState` structure. We need to set up the following attributes:
 
-- `blend_enable`: We need to enable blending to support transparent objects. By setting this attribute to `true` the colors are mixed when
+- `blend_enable`: We need to enable blending to support transparent objects. By setting this attribute to `true`, the colors are mixed when
 rendering.
 - `color_blend_op`: Defines the blending operation for the RGB components. In this case, we are adding source and destination colors, so the
-resulting color components will be calculated according to this formula: `R = Rs0 × Sr + Rd × Dr`, `G = Gs0 × Sg + Gd × Dg` and
-`B = Bs0 × Sb + Bd × Db`. As you can see, source and destination colors are added modulated by some factors (`Sx` for source colors and
+resulting color components will be calculated according to this formula: `R = Rs × Sr + Rd × Dr`, `G = Gs × Sg + Gd × Dg` and
+`B = Bs × Sb + Bd × Db`. As you can see, source and destination colors are added, modulated by some factors (`Sx` for source colors and
 `Dx` for destination colors). Source color is the new color to be mixed, and destination color is the one already present in the color
 attachment.
-- `alpha_blend_op`: Defines the blending operation for the alpha components. In this case we are also adding source and destination colors:
-`As0 × Sa + Ad × Da`. As you can see, again, source and destination colors are added modulated by some factors (`Sa` for source and `Da` for
- destination). 
-- `src_color_blend_factor`: This controls the blend factor to be used for the RGB source factors (`Sr`, `Sg` and `Sb`). In our case we are
-using the `src_alpha`(`VK_BLEND_FACTOR_SRC_ALPHA`) value, which sets those factors to the alpha value of the source color.
-- `dst_color_blend_factor`: This controls the blend factor to be used for the RGB source factors (`Dr`, `Dg` and `Db`). In our case we are
-using the `one_minus_src_alpha` (`VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA`) value, which sets those factors to one minus the alpha value of the
-destination color.
-- `src_alpha_blend_factor`: This controls the blend factor to be used for the alpha source component (`Sa`). In our case, we set it to the
-value `src_alpha` (`VK_BLEND_FACTOR_ONE`), that is, it will have a one.
+- `alpha_blend_op`: Defines the blending operation for the alpha components. In this case we are also adding source and destination alpha
+values: `As × Sa + Ad × Da`. As you can see, source and destination alpha values are also added, modulated by some factors (`Sa` for the
+source and `Da` for the destination).
+- `src_color_blend_factor`: This controls the blend factor to be used for the RGB source factors (`Sr`, `Sg` and `Sb`). In our case, we
+are using the `src_alpha` (`VK_BLEND_FACTOR_SRC_ALPHA`) value, which sets those factors to the alpha value of the source color.
+- `dst_color_blend_factor`: This controls the blend factor to be used for the RGB destination factors (`Dr`, `Dg` and `Db`). In our case
+we are using the `one_minus_src_alpha` (`VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA`) value, which sets those factors to one minus the alpha value
+of the source color.
+- `src_alpha_blend_factor`: This controls the blend factor to be used for the alpha source component (`Sa`). In our case, we set it to
+`src_alpha` (`VK_BLEND_FACTOR_SRC_ALPHA`), that is, the factor is the alpha value of the source color.
 - `dst_alpha_blend_factor`: This controls the blend factor to be used for the alpha destination component (`Da`). In our case, we set it to
 the value `zero` (`VK_BLEND_FACTOR_ZERO`), that is, it will have a zero, ignoring the alpha value of the destination color.
 
-However, if you rendered a scene with just these changes, you may experience strange artifacts. Depending on the order that objects are
-rendering, you may have a transparent object, closer to the camera that gets rendered first than objects that are behind. This will make
-that the transparent object gets blended with the background, because the distant objects will be discarded in the depth test. The next
-figure shows this effect (It has been exaggerated with a non black background to see the effect).
+However, if you rendered a scene with just these changes, you may experience strange artifacts. Depending on the order in which objects are
+rendered, a transparent object closer to the camera may be rendered before the objects behind it. This will make the transparent object
+blend with the background, because the distant objects will be discarded in the depth test. The next figure shows this effect (it has been
+exaggerated with a non-black background to make it easier to see).
 
 ![Screen Shot](rc09-transparent-artifact.png)
 
-In order to solve that, we are going to apply an easy fix, we will first draw non transparent objects to force transparent objects to blend
-with non transparent ones. This fix still can make some artifacts (if we have many transparent objects that overlap between them), but
-it is simple enough and produces good results. In order to apply that, we need first to have a way to check if an object is transparent or
-not. We will add this support in the `VkTexture` struct. We will add a new attribute named `transparent` that will hold `true` if the
-texture has transparent values. We will set up this attribute in the `create` function by calling a new function named `isTransparent`.
+In order to solve that, we are going to apply an easy fix: we will first draw non-transparent objects to force transparent objects to blend
+with non-transparent ones. This fix can still cause some artifacts (if we have many transparent objects that overlap with each other), but
+it is simple enough and produces good results. In order to apply that, we first need a way to check if an object is transparent or not. We
+will add this support in the `VkTexture` struct. We will add a new attribute named `transparent` that will hold `true` if the texture has
+transparent pixels. We will set up this attribute in the `create` function by calling a new function named `isTransparent`.
 
 **File: src/eng/vk/vkTexture.zig**
 ```zig
@@ -98,8 +98,8 @@ pub const VkTexture = struct {
 };
 ```
 
-This new function basically, iterates over the image contents, checking if the alpha component has a value different than `255` (`1.0` in
-normalized color components). If so, we consider that the texture has transparencies. With that information, we will add a new field to the
+This new function basically iterates over the image contents, checking if the alpha component has a value different from `255` (`1.0` in
+normalized color components). If so, we consider that the texture has transparency. With that information, we will add a new field to the
 `VulkanMaterial` struct which states if the material is transparent:
 
 **File: src/eng/modelsCache.zig**
@@ -111,7 +111,7 @@ pub const VulkanMaterial = struct {
 };
 ```
 
-We need also to update the `MaterialsCache` to adapt to `VulkanMaterial` changes:
+We also need to update the `MaterialsCache` to adapt to the `VulkanMaterial` changes:
 
 **File: src/eng/modelsCache.zig**
 ```zig
@@ -157,23 +157,24 @@ pub const MaterialsCache = struct {
 };
 ```
 
-When rendering the models, we will render materials that are transparent in last place. We will see the changes later on.
+When rendering the models, we will render transparent materials last. We will see the changes later on.
 
 ## Mipmapping
 
-Mipmaps are a sequence of lower scale versions of an original image frequently used in textures. They are used to increase performance,
-higher resolution images are used when the objects are close to the camera and lower resolution ones are used when the object is far away.
-Each of those versions is power of two smaller than the previous version.
+Mipmaps are a sequence of lower-resolution versions of an original image frequently used in textures. They are used to increase performance:
+higher-resolution images are used when the objects are close to the camera and lower-resolution ones are used when the object is far away.
+Each version is half the width and height of the previous one.
 
-The following image shows a mipmap image (obtained from the [Wikipedia]([File:MipMap Example STS101.jpg - Wikipedia](https://en.wikipedia.org/wiki/File:MipMap_Example_STS101.jpg)), Created by [en:User:Mulad](https://en.wikipedia.org/wiki/User:Mulad) based on [File:ISS from Atlantis - Sts101-714-016.jpg](https://commons.wikimedia.org/wiki/File:ISS_from_Atlantis_-_Sts101-714-016.jpg)).
+The following image shows a mipmap example (obtained from [Wikipedia](https://en.wikipedia.org/wiki/File:MipMap_Example_STS101.jpg), created
+by [en:User:Mulad](https://en.wikipedia.org/wiki/User:Mulad) based on [File:ISS from Atlantis - Sts101-714-016.jpg](https://commons.wikimedia.org/wiki/File:ISS_from_Atlantis_-_Sts101-714-016.jpg)).
 
 ![MipMap Example](MipMap_Example_STS101.jpg)
 
 Usually, those mipmaps are pre-generated when creating the game assets using specific texture formats which allow the storage of mipmaps.
 The Khronos Group has defined the [KTX](http://github.khronos.org/KTX-Specification/) file format which supports mipmaps and direct image
-compression in the GPU. However, we will not use that format here, we will see how to generate mipmaps by our own.
+compression in the GPU. However, we will not use that format here; we will see how to generate mipmaps on our own.
 
-Let's go back to the `VkTexture` struct `create` function. The first we are going to do is calculate the number of mipmap levels that we
+Let's go back to the `VkTexture` struct `create` function. The first thing we are going to do is calculate the number of mipmap levels that we
 need for a specific image:
 
 **File: src/eng/vk/vkTexture.zig**
@@ -214,8 +215,8 @@ pub const VkTexture = struct {
 };
 ```
 
-Since the number of images get scaled down by the power of two, we use the logarithm in base `2` to calculate the number of levels using the
-minimum value of the width, height of the image. We will be generating reduced versions of the original image iteratively, using the last
+Since the image gets scaled down by a factor of two at each level, we use the logarithm in base `2` to calculate the number of levels, using
+the smaller of the image's width and height. We will be generating reduced versions of the original image iteratively, using the last
 scaled image as the source for the next one. This is the reason why you will see that we are using another usage flag for the `VkImageData`.
 We are setting the `transfer_src_bit` (`VK_IMAGE_USAGE_TRANSFER_SRC_BIT`) flag, since we will be using the image itself as a source to
 generate the different levels.
@@ -231,10 +232,10 @@ pub const VkTexture = struct {
         self.recordMipMap(vkCtx, cmdHandle);
         self.recorded = true;
     }
-}
+};
 ```
 
-After the copy operation we call a new function called `recordMipMap` that will generate the different bitmaps. This function
+After the copy operation we call a new function, `recordMipMap`, that will generate the different mip levels. This function
 will use the `cmdBlitImage` Vulkan function to copy and transform the different mipmap levels of the image. Let's analyze that function:
 
 **File: src/eng/vk/vkTexture.zig**
@@ -276,7 +277,7 @@ pub const VkTexture = struct {
 };
 ```
 
-We create a barrier to control the transition layouts, at this moment we just associate it to the image and the resource range. After this,
+We create a barrier to control the transition layouts; at this moment we just associate it with the image and the resource range. After this,
 we define the loop that will be generating the different levels:
 
 **File: src/eng/vk/vkTexture.zig**
@@ -300,12 +301,12 @@ pub const VkTexture = struct {
         ...
     }
     ...
-}
+};
 ```
 
-We set the barrier parameters to wait for the image to transition from `transfer_dst_optimal`(`VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL`)
+We set the barrier parameters to wait for the image to transition from `transfer_dst_optimal` (`VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL`)
 to `transfer_src_optimal` (`VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL`) in order to read from it. Remember that first we transitioned the image
-to the `transfer_dst_optimal` (`VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL`), we need now to read from that image to generate the different
+to the `transfer_dst_optimal` (`VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL`); we now need to read from that image to generate the different
 levels.
 
 
@@ -376,25 +377,25 @@ pub const VkTexture = struct {
 As we mentioned before, we are using the `cmdBlitImage` function to create the mip levels. This function copies regions of a source image
 into a destination image and is able to perform format conversions. The parameters are:
 
-- The command buffer where will be recording this operation.
+- The command buffer where we will record this operation.
 - The source image.
-- The layout where that source image should be.
+- The layout the source image should be in.
 - The destination image.
-- The layout where that destination image should be. We are using the same image as a source and as a destination. - The regions to blit.
+- The layout the destination image should be in. We are using the same image as a source and as a destination.
+- The regions to blit.
 - The filter to apply if the blit operation requires scaling. In our case, we select the `linear` (`VK_FILTER_LINEAR`) filter.
 
-Prior to invoking the `cmdBlitImage` function we need to define the regions by defining a `ImageBlit` array.
+Prior to invoking the `cmdBlitImage` function we need to define the regions using an `ImageBlit` array.
 This structure defines the following parameters:
 
 - `src_offsets`: This parameter defines the boundaries to be used in the blit operation for the source image. In our case, in the first
-iteration is the width and height of the image. In the next executions of the loop it will be progressively divided by two. It shall contain
-two elements.
-- `src_subresource`: It defines the sub-resource to blit from. In the first iteration it will be the base level, the level `0`. Then it will
-be progressively augmented, using the level constructed in the previous iteration as the source for the current one. in its
-`src_subresource` the sub-resource to blit from into the sub-resource defined by the `dstSubresource`.
-- `dst_offsets`: This parameter defines the boundaries to be used in the blit operation for the destination image. As you can see is the
+iteration, it is the width and height of the image. In the next executions of the loop it will be progressively divided by two. It shall
+contain two elements.
+- `src_subresource`: It defines the sub-resource to blit from. In the first iteration it will be the base level, level `0`. Then it will
+be progressively incremented, using the level constructed in the previous iteration as the source for the current one.
+- `dst_offsets`: This parameter defines the boundaries to be used in the blit operation for the destination image. As you can see, it is the
 same size as the source image divided by two.
-- `dst_offsets`: It defines the sub-resource to blit to.
+- `dst_subresource`: It defines the sub-resource to blit to.
 
 To complete the loop, we transition the image to the `shader_read_only_optimal` (`VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL`) layout
 in order to be able to access it from a shader:
@@ -429,7 +430,7 @@ pub const VkTexture = struct {
 };
 ```
 
-When we finalize the loop we need to transition the layout of the last mip level:
+When we finish the loop we need to transition the layout of the last mip level:
 
 **File: src/eng/vk/vkTexture.zig**
 ```zig
@@ -466,16 +467,16 @@ pub const VkTexture = struct {
 };
 ```
 
-One question that you may have now, is that, if now each texture can have different mip map levels, should we have specific texture samplers
-per image. If you remember, when creating the samplers, we used the `SamplerCreateInfo` struct which had the following attribute: `max_lod`.
-This should have the number of mip map levels. Should we have separate texture samplers per texture? Not really, we set the `max_lod`
+One question that you may have now is: if each texture can have different mipmap levels, should we have specific texture samplers per image?
+If you remember, when creating the samplers, we used the `SamplerCreateInfo` struct which had the following attribute: `max_lod`. This
+should hold the number of mipmap levels. Should we have separate texture samplers per texture? Not really; we set the `max_lod`
 attribute to `LOD_CLAMP_NONE` (`VK_LOD_CLAMP_NONE`). This flag basically says that we can use all the available levels. Therefore, no need
 to create separate samplers.
 
 ## Camera
 
 We will create a new struct named `ViewData` to support moving around the scene. It will be included in the `src/eng/scene.zig` file and
-its is quite simple:
+it is quite simple:
 
 **File: src/eng/scene.zig**
 ```zig
@@ -599,9 +600,9 @@ We will see later on how to use it while recording the render commands.
 
 ## Completing the changes
 
-Now it is time to modify the `ScnRender` struct. We will need a buffer per frame in flight to store camera matrices. Unlike the projection
-matrix, the contents of the view matrix will change from frame to frame so to avoid modifying the data while we render, we need this array.
-Therefore, the `buffCamera` buffer will be now an array of buffers and will be renamed to `buffsCamera`:
+Now it is time to modify the `RenderScn` struct. We will need a buffer per frame in flight to store camera matrices. Unlike the projection
+matrix, the contents of the view matrix will change from frame to frame, so we need this array to avoid modifying the data while we render.
+Therefore, the `buffCamera` buffer will now be an array of buffers and will be renamed to `buffsCamera`:
 
 **File: src/eng/renderScn.zig**
 ```zig
@@ -632,13 +633,13 @@ pub const RenderScn = struct {
         return .{
             .buffsCamera = buffsCamera,
             ...
-        };        
+        };
     }
-    ...   
+    ...
 };
 ```
 
-In addition to that, when creating the pipeline we need to setup the `useBlend` attribute to `true` to enable transparencies. The
+In addition to that, when creating the pipeline we need to set up the `useBlend` attribute to `true` to enable transparency. The
 `createCamBuffers` function is defined as follows:
 
 **File: src/eng/renderScn.zig**
@@ -665,11 +666,11 @@ pub const RenderScn = struct {
 };
 ```
 
-The code is quite similar to the previous version, the difference is that we now create one buffer per frame in flight and associate them
-with its own descriptor set, which will be identified by the `DESC_ID_CAM` constant plus the position in the array of buffers. When
+The code is quite similar to the previous version, the difference is that we now create one buffer per frame in flight and associate each
+of them with its own descriptor set, which will be identified by the `DESC_ID_CAM` constant plus the position in the array of buffers. When
 rendering we will select which descriptor set to bind depending on the frame in flight we are in.
 
-We need also to modify the render struct to use the view matrices and to render transparent objects in the last place.
+We also need to modify the render struct to use the view matrices and to render transparent objects last.
 
 **File: src/eng/renderScn.zig**
 ```zig
@@ -704,13 +705,12 @@ pub const RenderScn = struct {
 };
 ```
 
-The `render` function now receives `frameIdx` which will be the frame in flight. The `updateCamera` function needs to be modified to take
-into consideration the mew view matrix and the frame in flight index. When binding the descriptor set we will select the one associated to
-current frame in flight for the camera descriptor set. The recording of drawing commands for the entities has now been extracted to the
-`renderEntities` whose last parameters is a flag to control which entities we draw, the ones that have transparent materials or the ones
-that not.
+The `render` function now receives `frameIdx`, which will be the frame in flight. The `updateCamera` function needs to be modified to take
+into account the new view matrix and the frame in flight index. When binding the descriptor set we will select the one associated with the
+current frame in flight for the camera descriptor set. The recording of drawing commands for the entities has now been extracted to
+`renderEntities`, whose last parameter is a flag that controls which entities we draw: those with transparent materials or those without.
 
-The `renderEntities` code is similar to the one used in previous chapter, we just filter entities that match the transparency property
+The `renderEntities` code is similar to the one used in the previous chapter; we just filter entities that match the transparency property
 specified as a function argument.
 
 **File: src/eng/renderScn.zig**
@@ -815,7 +815,7 @@ void main()
 }
 ```
 
-The `render` function of the `RenderScn` struct now needs to access to the `currentFrame` so we need to update the `Render` struct:
+The `render` function of the `RenderScn` struct now needs access to the `currentFrame`, so we need to update the `Render` struct:
 
 **File: src/eng/render.zig**
 ```zig
@@ -849,7 +849,7 @@ const Game = struct {
     pub fn init(self: *Game, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
         _ = self;
 
-        const sponzaModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io,  "res/models/sponza/Sponza.json");
+        const sponzaModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/sponza/Sponza.json");
         const models = try arenaAlloc.alloc(eng.mdata.ModelData, 1);
         models[0] = sponzaModel;
 
@@ -873,7 +873,8 @@ const Game = struct {
 };
 ```
 
-We have modified the `input` function to update the camera position with the mouse movement when pressing the right button:
+We have modified the `input` function to update the camera position with the keyboard and its orientation with mouse movement when pressing
+the right button:
 
 **File: src/main.zig**
 ```zig
@@ -919,7 +920,7 @@ const Game = struct {
         _ = self;
         _ = engCtx;
         _ = deltaSec;
-    }    
+    }
     ...
 };
 ```
