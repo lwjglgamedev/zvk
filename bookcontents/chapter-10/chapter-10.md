@@ -17,12 +17,12 @@ are:
 
 IMHO, the biggest advantages are the last ones. VMA helps you in selecting the most appropriate type of memory and hides the complexity of
 managing large buffers to accommodate individual allocations while preventing fragmentation. In addition to that, VMA does not prevent you
-to still managing allocation in the pure Vulkan way in case you need it.
+from still managing allocations in the pure Vulkan way in case you need it.
 
 
 ## Setting dependencies
 
-In order to use VMA library you will need to add the following entry to the `build.zig.zon` file:
+In order to use the VMA library you will need to add the following entry to the `build.zig.zon` file:
 
 **File: build.zig.zon**
 ```
@@ -40,7 +40,7 @@ In order to use VMA library you will need to add the following entry to the `bui
 }
 ```
 
-We will need also to add the `translate-c` àckage by execueting: `zig fetch --save git+https://codeberg.org/ziglang/translate-c#zig-0.17.x`.
+We will also need to add the `translate-c` package by executing: `zig fetch --save git+https://codeberg.org/ziglang/translate-c#zig-0.17.x`.
 
 We will need to add the VMA dependency in the `build.zig` file:
 
@@ -51,7 +51,7 @@ pub fn build(b: *std.Build) void {
     // Vulkan
     const vkHeaders = b.dependency("vulkan_headers", .{});
     const vkIncludePath = vkHeaders.path("include");
-    ...  
+    ...
     // VMA
     const vmaDep = b.dependency("vma", .{});
     const vmaIncludePath = vmaDep.path("include");
@@ -65,7 +65,7 @@ pub fn build(b: *std.Build) void {
     });
     vmaTranslateC.addIncludePath(vmaIncludePath);
     vmaTranslateC.addIncludePath(vkIncludePath);
-    const vmaC = vmaTranslateC.createModule();    
+    const vmaC = vmaTranslateC.createModule();
     ...
     vk.addImport("vma_c", vmaC);
     ...
@@ -147,12 +147,12 @@ pub const VkVmaAlloc = struct {
 };
 ```
 
-The `create` function instantiates a VMA allocator by setting up a `VmaAllocatorCreateInfo` structure. In this structure we setup the
-device and physical device handles and a `VmaVulkanFunctions` structure which provides the Vulkan functions references that this library
+The `create` function instantiates a VMA allocator by setting up a `VmaAllocatorCreateInfo` structure. In this structure we set up the
+device and physical device handles and a `VmaVulkanFunctions` structure which provides references to the Vulkan functions that this library
 will use. It is very important to properly set the `vulkanApiVersion` to `vulkan.API_VERSION_1_3` (`VK_API_VERSION_1_3`). If you forget to
 use this, since we are using Vulkan 1.3, you will find strange issues when allocating buffers.
 
-In the file we define some convenience `enum`s to prevent the rest of the code to have to get access to VMA.
+In the file we define some convenience `enum`s to prevent the rest of the code from having to access VMA.
 
 We will create an instance of the `VkVmaAlloc` in the `VkCtx` struct:
 
@@ -247,19 +247,19 @@ pub const VkBuffer = struct {
 };
 ```
 
-The `create` function has split the old parameter `usage` flag into two: `bufferUsage` to control the buffer usage characteristics and
-`vmaUsage` to tune the memory usage. Buffer creation information is almost identical with the exception of the utilization of the
-`bufferUsage` parameter. To allocate the buffer memory using the VMA library we need to create a  `VmaAllocationCreateInfo` structure which
-is defined by the following attributes:
+The `create` function has split the old `usage` parameter into two: `bufferUsage` to control the buffer usage characteristics and
+`vmaUsage` to tune the memory usage. Buffer creation information is almost identical except for the `bufferUsage` parameter. To allocate
+the buffer memory using the VMA library we need to create a `VmaAllocationCreateInfo` structure which is defined by the following
+attributes:
 
-- `requiredFlags`: This will control the memory requirements (For example if we are using the `VK_MEMORY_PROPERTY_HOST_COHERENT_BIT` flag).
-It can have a value equal to `0` if this is specified in other way.
-- `usage`: This will instruct the intended usage for this buffer. For example if it should be accessed only by the GPU
+- `requiredFlags`: This will control the memory requirements (for example, if we are using the `VK_MEMORY_PROPERTY_HOST_COHERENT_BIT` flag).
+It can have a value equal to `0` if this is specified in another way.
+- `usage`: This will indicate the intended usage for this buffer. For example, if it should be accessed only by the GPU
 (`VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE`) or the CPU (`VMA_MEMORY_USAGE_AUTO_PREFER_HOST`). Regarding this attribute, the recommended approach
-is to set it always to `VMA_MEMORY_USAGE_AUTO` and let VMA manage it for us.
+is to always set it to `VMA_MEMORY_USAGE_AUTO` and let VMA manage it for us.
 
 After that, we call the `vmaCreateBuffer` function which creates the Vulkan buffer, allocates the memory for it and binds the buffer to the
-allocated memory. The rest of the functions of the `VkBuffer` struct that need also to be modified are shown below:
+allocated memory. The rest of the functions of the `VkBuffer` struct that also need to be modified are shown below:
 
 **File: src/eng/vk/vkBuffer.zig**
 ```zig
@@ -289,12 +289,12 @@ pub const VkBuffer = struct {
 ```
 
 We need to modify the way the buffer resources are freed. Since the buffer and the associated memory are created in a single call, we can
-now free them by just calling the `vmaDestroyBuffer` function. Map and unmap operations also need to call VMA functions, `vmaMapMemory` for
+now free them by just calling the `vmaDestroyBuffer` function. Map and unmap operations also need to call VMA functions: `vmaMapMemory` for
 mapping the memory and `vmaUnmapMemory` for unmapping. We have added a new method to flush the contents of CPU mapped buffers if we do not
 want to use the coherent flag to do it automatically for us.
 
 
-The code inside the `src/eng/vk/vkImage.zig` file needs to be highly modified, since the allocation mechanisms for images and the associated 
+The code inside the `src/eng/vk/vkImage.zig` file needs substantial changes, since the allocation mechanisms for images and the associated
 buffers change a lot when using VMA. We first need to define memory usage flags in the `VkImageData` struct:
 
 **File: src/eng/vk/vkImage.zig**
@@ -309,7 +309,7 @@ pub const VkImageData = struct {
 };
 ```
 
-The `VkImage` attributes need also to be modified. We no longer will need keep track of the allocated memory but we will need to keep an
+The `VkImage` attributes also need to be modified. We will no longer need to keep track of the allocated memory, but we will need to keep an
 allocation handle, as in the case of the `VkBuffer` struct.
 
 **File: src/eng/vk/vkImage.zig**
@@ -374,10 +374,10 @@ pub const VkImage = struct {
 };
 ```
 
-We now use a `VmaAllocationCreateInfo` structure with `VMA_MEMORY_USAGE_AUTO` usage value and the memory usage flags. The `vmaCreateImage`
+We now use a `VmaAllocationCreateInfo` structure with a `VMA_MEMORY_USAGE_AUTO` usage value and the memory usage flags. The `vmaCreateImage`
 function will take care of allocating and binding the memory.
 
-We need to update also the `cleanup` function to use `vmaDestroyImage`:
+We also need to update the `cleanup` function to use `vmaDestroyImage`:
 
 **File: src/eng/vk/vkImage.zig**
 ```zig
@@ -390,7 +390,7 @@ pub const VkImage = struct {
 };
 ```
 
-The next struct to be modified is the `VkTexture` one. This struct a buffer to store the texture image contents. Since the `VkBuffer`
+The next struct to be modified is the `VkTexture` one. This struct uses a buffer to store the texture image contents. Since the `VkBuffer`
 `create` function has been modified, we need to update the code to correctly specify the usage flags.
 
 **File: src/eng/vk/vkTexture.zig**
@@ -420,7 +420,7 @@ pub const VkTexture = struct {
 
 In this case, since it is a buffer that needs to be accessed by both CPU and GPU, we use the
 `VmaAllocationCreateHostAccessSequentialWriteBit` (`VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT`) and the
-`MemoryPropertyHostVisibleBitAndCoherent` (`VK_MEMORY_PROPERTY_HOST_COHERENT_BIT`) flags. In addition to that we need to cast the
+`MemoryPropertyHostVisibleBitAndCoherent` (`VK_MEMORY_PROPERTY_HOST_COHERENT_BIT`) flags. In addition to that, we need to cast the
 `VkImage` `image` handle so it can be used by the image view.
 
 This cast needs to be applied whenever we use the image:
@@ -448,7 +448,7 @@ pub const VkTexture = struct {
                 vulkan.ImageLayout.transfer_dst_optimal,
                 &imageBlit,
                 vulkan.Filter.linear,
-            ); 
+            );
             ...
         }
         ...
@@ -478,7 +478,7 @@ pub const VkTexture = struct {
 };
 ```
 
-The `ModelsCache` struct needs also to be updated with small changes due to the changes in `VkBuffer`:
+The `ModelsCache` struct also needs to be updated with small changes due to the changes in `VkBuffer`:
 
 **File: src/eng/modelsCache.zig**
 ```zig
@@ -549,7 +549,7 @@ pub const ModelsCache = struct {
 };
 ```
 
-We need to update also the `MaterialsCache` struct:
+We also need to update the `MaterialsCache` struct:
 
 **File: src/eng/modelsCache.zig**
 ```zig
@@ -590,7 +590,7 @@ pub const MaterialsCache = struct {
 };
 ```
 
-We need to update also the `src/eng/vk/vkUtils.zig` file to update the `createHostVisibleBuff`:
+We also need to update the `src/eng/vk/vkUtils.zig` file to modify `createHostVisibleBuff`:
 
 **File: src/eng/vk/vkUtils.zig**
 ```zig
@@ -626,7 +626,7 @@ pub fn createHostVisibleBuff(
 }
 ```
 
-We need to update also the `RenderScn` struct to accommodate the way wew handle image handles now:
+We also need to update the `RenderScn` struct to accommodate the way we handle image handles now:
 
 **File: src/eng/renderScn.zig**
 ```zig
@@ -649,7 +649,7 @@ pub const RenderScn = struct {
             .image = image,
         }};
         ...
-    }    
+    }
     ...
 };
 ```

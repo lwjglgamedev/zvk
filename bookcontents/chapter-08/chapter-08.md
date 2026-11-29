@@ -422,7 +422,7 @@ fn processMaterial(
         &diffuse,
     );
     if (result != .SUCCESS) {
-        diffuse = zassimp.aiColor4D{ .r = 0, .g = 0, .b = 0, .a = 0 };
+        diffuse = zassimp.aiColor4D{ .r = 1, .g = 1, .b = 1, .a = 1 };
     }
     const color = [_]f32{ diffuse.r, diffuse.g, diffuse.b, diffuse.a };
 
