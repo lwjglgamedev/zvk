@@ -9,7 +9,7 @@ You can find the complete source code for this chapter [here](../../booksamples/
 In order to load complex models from disk we will use the [Assimp](https://github.com/assimp/assimp) library. There is a build project for
 this library in zig [here](https://github.com/allyourcodebase/assimp) but it seems it is no longer maintained. Therefore, I have had to
 create a fork and modify it to compile with latest stable Zig version and to provide the structs I need. You will need
-to add the dependency to the `build.zig.zon` using `zig fetch --save https://github.com/lwjglgamedev/assimp/archive/e43a33e5be214ef9253957518349e6ac03181307.tar.gz`.
+to add the dependency to the `build.zig.zon` using `zig fetch --save https://github.com/lwjglgamedev/assimp/archive/1b89f48782b33b2fe5c14b81e39f16c2c5f96bf1.tar.gz`.
 
 We will create a new executable to process 3D models and to generate an intermediate format which we will be able to load while rendering.
 This executable will process a 3D model and will generate the required files to load the model data into Vulkan. Therefore, in the

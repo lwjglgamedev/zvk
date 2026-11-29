@@ -101,7 +101,6 @@ continue with the code:
 ```zig
 const TXT_ID_GUI = "TXT_ID_GUI";
 const DESC_ID_TEXT_SAMPLER = "GUI_DESC_ID_TEXT_SAMPLER";
-const DESC_ID_TEXT_PFX = "GUI_DESC_ID_TEXT_PFX_";
 const DEFAULT_VTX_BUFF_SIZE: usize = 1024;
 const DEFAULT_IDX_BUFF_SIZE: usize = 2024;
 
