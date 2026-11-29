@@ -1,4 +1,4 @@
-# Chapter 11 - Post processing
+# Chapter 11 - Post-processing
 
 In this chapter we will implement a post-processing stage. We will render to a buffer instead of directly rendering to a swap chain image
 and once we have finished we will apply some effects such as FXAA filtering and gamma correction.
@@ -22,7 +22,7 @@ Specialization constants, for a shader, are defined by using the `Specialization
 fields:
 - `p_data`: A pointer to a buffer which will hold the data for the specialization constants.
 - `data_size`: The size of the data.
-- `p_map_entries`: A pointer to a set of entries, having one entry per specialization constants.
+- `p_map_entries`: A pointer to a set of entries, having one entry per specialization constant.
 - `map_entry_count`: The number of map entries.
 
 Each entry is modeled by the `SpecializationMapEntry` struct which has the following fields:
@@ -80,7 +80,7 @@ pub const RenderScn = struct {
             ...
         };
         ...
-    }    
+    }
     ...
     pub fn render(
         self: *RenderScn,
@@ -113,18 +113,18 @@ We will change the color format for the pipeline to use a constant that will be 
 pub const COLOR_ATTACHMENT_FORMAT = vulkan.Format.r16g16b16a16_sfloat;
 ```
 
-In the `render` function we will receive the attachment as an argument and use it when creating the `RenderingAttachmentInfo` the
+In the `render` function we will receive the attachment as an argument and use it when creating the `RenderingAttachmentInfo`. The
 `image_layout` has been changed to `color_attachment_optimal` and the `resolve_image_layout` to `attachment_optimal` since the image is not
 related to the swap chain now.
 
 
-## Post processing
+## Post-processing
 
-We will use a post processing stage to filter the rendered results and to apply tone correction. We will perform this by rendering a quad to
+We will use a post-processing stage to filter the rendered results and to apply tone correction. We will perform this by rendering a quad to
 the screen using the attachment used for rendering in the `RenderScn` struct as an input texture which we will sample to render to another
 output attachment (in this case a swap chain image) applying the filtering and tone correction actions. You can use this approach if the
-post processing stage is simple, in more sophisticated approaches you can use intermediate attachments as outputs if you have several
-post processing stages and output to a swap chain image in the final post processing stage. We will apply post processing in a new struct
+post-processing stage is simple, in more sophisticated approaches you can use intermediate attachments as outputs if you have several
+post-processing stages and output to a swap chain image in the final post-processing stage. We will apply post-processing in a new struct
 named `RenderPost` which starts like this (it will be defined in the `src/eng/renderPost.zig` file, so remember to include it in the
 `mod.zig` file: `pub const rpst = @import("renderPost.zig");`):
 
@@ -166,7 +166,7 @@ pub const RenderPost = struct {
     ) !RenderPost {
         // Textures
         const samplerInfo = vk.text.VkTextSamplerInfo{
-            .addressMode = vulkan.SamplerAddressMode.repeat,
+            .addressMode = vulkan.SamplerAddressMode.clamp_to_edge,
             .anisotropy = false,
             .borderColor = vulkan.BorderColor.float_opaque_black,
         };
@@ -255,9 +255,9 @@ pub const RenderPost = struct {
 As you can see it is quite similar to the `RenderScn` struct. In this case we do not need a depth attachment. We will need a texture sampler
 to access the output attachment used while rendering the scene, which is received as a parameter in the `attColor` variable. We will need a
 descriptor set to access that texture and we will use push constants to store screen dimensions. In this case we will be using a
-specialization constant to control if FXAA is applied or not. We will pass as a push constant the screen dimensions using the
-`PushConstants` to store the data. The `EmptyVtxBuffDesc` just defines an empty buffer struct definition. You will see later on that we do
-not need vertices data for the post processing stage. One important aspect to highlight is that we have set the `anisotropy` parameter to
+specialization constant to control whether FXAA is applied. We will pass the screen dimensions as push constants, stored in the
+`PushConstants` struct. The `EmptyVtxBuffDesc` just defines an empty buffer struct definition. You will see later on that we do not need
+vertex data for the post-processing stage. One important aspect to highlight is that we have set the `anisotropy` parameter to
 `false`. We do not want to apply this filtering when accessing the scene output attachment. We will be accessing that attachment in screen
 space so we will not have perspective distortion that needs to be filtered.
 
@@ -285,11 +285,11 @@ pub const RenderPost = struct {
 };
 ```
 
-We will create a specialization map entry  in the form of an `u32` with a `constant_id` equal to `0` the  `SpecializationInfo` just stores
-a pointer to that map and the data itself in the form of a pointer to a `u32`. In the GLSL we will need to have an `uint` constant
-which we will use to check if we apply FXXA (`1`) or not (`0`).
+We will create a specialization map entry in the form of a `u32` with a `constant_id` equal to `0`. The `SpecializationInfo` just stores
+a pointer to that map and the data itself in the form of a pointer to a `u32`. In the GLSL we will need to have a `uint` constant
+which we will use to check whether to apply FXAA (`1`) or not (`0`).
 
-We will need also a `cleanup` function:
+We will also need a `cleanup` function:
 
 **File: src/eng/renderPost.zig**
 ```zig
@@ -355,7 +355,7 @@ pub const RenderPost = struct {
             .offset = vulkan.Offset2D{ .x = 0, .y = 0 },
             .extent = extent,
         }};
-        device.cmdSetScissor(cmdHandle, 0,  &scissor);
+        device.cmdSetScissor(cmdHandle, 0, &scissor);
 
         // Bind descriptor sets
         const vkDescAllocator = vkCtx.vkDescAllocator;
@@ -381,14 +381,14 @@ pub const RenderPost = struct {
 };
 ```
 
-The function is quite similar to the one used in previous chapters, in this case we set the render information specifying that the output
+The function is quite similar to the one used in previous chapters. In this case we set the render information specifying that the output
 will be a swap chain image. We bind the pipeline, set the viewport and bind the descriptor sets. The interesting part is how we
-draw the "quad" (technically a triangle that will form an inner quad to match screen size), we will invoke the `cmdDraw`, which is used to
-draw primitives, in this case we will draw 3 vertices, and one instance. You may have noticed that we have not bound any vertices
-information. We will see later on the shader why we do not need this to render a quad.
+draw the "quad" (technically a triangle that will form an inner quad to match screen size): we will invoke the `cmdDraw`, which is used to
+draw primitives. In this case we will draw 3 vertices and one instance. You may have noticed that we have not bound any vertex
+information. We will see later on in the shader why we do not need this to render a quad.
 
-To complete the `RenderPost` struct we need to define a `resize` function to update the  descriptor size associated to the input attachment
-since it may have changed when resizing. We will also add a `setPushConstants` to pass as a push constants the screen dimensions:
+To complete the `RenderPost` struct we need to define a `resize` function to update the descriptor size associated with the input attachment
+since it may have changed when resizing. We will also add a `setPushConstants` function to pass the screen dimensions as push constants:
 
 **File: src/eng/renderPost.zig**
 ```zig
@@ -418,7 +418,7 @@ pub const RenderPost = struct {
 };
 ```
 
-Now it is turn for the vertex shader `post_vtx.glsl`:
+Now it is time for the vertex shader `post_vtx.glsl`:
 
 **File: res/shaders/post_vtx.glsl**
 ```glsl
@@ -433,25 +433,25 @@ void main()
 }
 ```
 
-So let's view how the `outTextCoord` will be calculated using the value of `gl_VertexIndex`:
+So let's see how the `outTextCoord` will be calculated using the value of `gl_VertexIndex`:
 
-- For the first vertex, `gl_VertexIndex` will have the value `0`, shifting one position to the left will just be also `0` and performing an
-`AND` operation with `2` (`0b10`) will just be also `0` for the `x` coordinate of `outTextCoord`. The `y` coordinate will also be `0`.
+- For the first vertex, `gl_VertexIndex` will have the value `0`, shifting one position to the left will still be `0` and performing an
+`AND` operation with `2` (`0b10`) will still be `0` for the `x` coordinate of `outTextCoord`. The `y` coordinate will also be `0`.
 So we will have (`0`, `0`).
-- For the second vertex, `gl_VertexIndex` will have the value `1` (`0b01`), shifting one position will be `1` (`0b10`) and performing an
-`AND` operation with `2` (`0b10`) will be `2` (`0b10`) for the `x` coordinate of `outTextCoord`. The `y`coordinate will be `0`. So we will
+- For the second vertex, `gl_VertexIndex` will have the value `1` (`0b01`), shifting one position will be `2` (`0b10`) and performing an
+`AND` operation with `2` (`0b10`) will be `2` (`0b10`) for the `x` coordinate of `outTextCoord`. The `y` coordinate will be `0`. So we will
 have (`2`, `0`).
-- For the second vertex, `gl_VertexIndex` will have the value `2` (`0b10`), shifting one position will be `0` (`0b00`) and performing an
-`AND` operation with `2` (`0b10`) will be `2` (`0b00`) for the `x` coordinate of `outTextCoord`. The `y`coordinate will be `2`. So we will
+- For the third vertex, `gl_VertexIndex` will have the value `2` (`0b10`), shifting one position will be `4` (`0b100`) and performing an
+`AND` operation with `2` (`0b10`) will be `0` (`0b00`) for the `x` coordinate of `outTextCoord`. The `y` coordinate will be `2`. So we will
 have (`0`, `2`).
 
-Now, let's review what will be the value of `gl_Position` will be depending on the value of `outTextCoord`:
+Now, let's review what the value of `gl_Position` will be, depending on the value of `outTextCoord`:
 - For the first vertex, we will have (`0`, `0`) for `outTextCoord`, so `gl_Position` will be (`-1`, `1`, `0`, `1`).
 - For the second vertex, we will have (`2`, `0`) for `outTextCoord`, so `gl_Position` will be (`3`, `1`, `0`, `1`).
 - For the third vertex, we will have (`0`, `2`) for `outTextCoord`, so `gl_Position` will be (`-1`, `-3`, `0`, `1`).
 
-The next figure shows the resulting triangle with texture coordinates in red and position in green and with dashed line the quad that is
-within clip space coordinates ([-1,1], [1, -1]). As you can see by drawing a triangle we get a quad within clip space that we will use to
+The next figure shows the resulting triangle with texture coordinates in red and position in green and, with a dashed line, the quad that is
+within clip-space coordinates ([-1,1], [1, -1]). As you can see, by drawing a triangle we get a quad within clip space that we will use to
 generate the post-processing image.
 
 ![Quad](rc11-quad.svg)
@@ -543,7 +543,7 @@ void main() {
 }
 ```
 
-We use the specialization constant flag that enables / disables FXAA filtering. As you can see the `inputTexture` descriptor set is the
+We use the specialization constant flag that enables / disables FXAA filtering. As you can see, the `inputTexture` descriptor set is the
 result of the scene rendering stage. FXAA implementation has been obtained from [here](https://mini.gmshaders.com/p/gm-shaders-mini-fxaa).
 
 The shaders need to be compiled in the `build.zig` file:
@@ -565,7 +565,7 @@ pub fn build(b: *std.Build) void {
 
 ## Changes in Render
 
-We will review now the changes in the `Render` struct. We first need to create an output attachment to be used as an output by the
+We will now review the changes in the `Render` struct. We first need to create an output attachment to be used as an output by the
 `RenderScn` instance and as an input by the `RenderPost` instance. We will also need to instantiate the `RenderPost` struct and store
 it as an attribute.
 
@@ -623,7 +623,7 @@ pub const Render = struct {
 ```
 
 We will create the `attColor` with the same dimensions as the swap chain images although you can play with upscaling / downscaling
-if you want. We will also update the `render` function to use the post processing stage:
+if you want. We will also update the `render` function to use the post-processing stage:
 
 **File: src/eng/render.zig**
 ```zig
@@ -655,8 +655,8 @@ pub const Render = struct {
 };
 ```
 
-You may have noticed that we have created two new functions `renderInitPost` and `renderFinishPost` these will be in charge of the image
-layout transitions required in the post-processing stage. However, the `renderMainInit` and the `renderMainFinish` have also changed so
+You may have noticed that we have created two new functions, `renderInitPost` and `renderFinishPost`, which will be in charge of the image
+layout transitions required in the post-processing stage. However, the `renderMainInit` and the `renderMainFinish` have also changed, so
 let us start with them:
 
 **File: src/eng/render.zig**
@@ -692,11 +692,11 @@ pub const Render = struct {
 };
 ```
 
-In this case we need to transition the image associated with  the `attColor` attribute from an `undefined` layout
+In this case we need to transition the image associated with the `attColor` attribute from an `undefined` layout
 (`VK_IMAGE_LAYOUT_UNDEFINED`) to `color_attachment_optimal` (`VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL`) so it can be used as an output
-attachment when rendering the scene. We need this to happen prior to executing the fragment shader, so we use the
-`color_attachment_output_bit` flag to `true` as `VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT` (`dst_stage_mask`). We also need to write
-to the attachment in this stage, so we set the  `color_attachment_write_bit` flag (`VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT`) as the
+attachment when rendering the scene. We need this to happen prior to executing the fragment shader, so we set the
+`color_attachment_output` flag to `true` for `VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT` (`dst_stage_mask`). We also need to write
+to the attachment in this stage, so we set the `color_attachment_write` flag (`VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT`) as the
 `dst_access_mask`.
 
 The `renderMainFinish` is defined like this:
@@ -740,7 +740,7 @@ stage we will not be modifying it. We need this to happen when we reach the `fra
 (`VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT`) since we will be accessing that image in the post-processing fragment shader. We will need to
 access it in read-only mode so we set the `dst_access_mask` to the `shader_read_bit` (`VK_ACCESS_2_SHADER_READ_BIT`) flag.
 
-The `renderInitPost` is defined like this.
+The `renderInitPost` is defined like this:
 
 **File: src/eng/render.zig**
 ```zig
@@ -777,7 +777,7 @@ pub const Render = struct {
 It is identical to the `renderMainInit` function in the previous chapters, since we need to transition the output image to be used by
 the post-processing stage, that is, the swap chain image.
 
-Analogously, the `renderFinishPost` will be identical as the `renderMainFinish` function in the previous chapters:
+Analogously, the `renderFinishPost` will be identical to the `renderMainFinish` function in the previous chapters:
 
 **File: src/eng/render.zig**
 ```zig
@@ -811,8 +811,8 @@ pub const Render = struct {
 };
 ```
 
-Finally, the `resize` function needs also to be updated to recreate the `attColor` attribute to have the same size as the swap chain
-images. We need also to call the `resize` function over the `RenderPost` instance:
+Finally, the `resize` function also needs to be updated to recreate the `attColor` attribute to have the same size as the swap chain
+images. We also need to call the `resize` function on the `RenderPost` instance:
 
 **File: src/eng/render.zig**
 ```zig
@@ -846,6 +846,7 @@ pub const Constants = struct {
             .fxaa = tmp.fxaa,
             ...
         };
+        ...
     }
     ...
 };
@@ -861,9 +862,9 @@ fxaa=true
 ```
 
 There is also an important change that we need to perform. When setting the surface format, previously we tended to use the
-`b8g8r8a8_srgb` (`VK_FORMAT_B8G8R8A8_SRGB`) format which performed automatic gamma correction automatically. Now, we will be doing gamma
-correction manually in the post-processing stage (this will prevent having issues when using other stages, such as GUI drawing, that apply
-also gamma correction). Therefore, we need to change that format to this one: `b8g8r8a8_unorm` (`VK_FORMAT_B8G8R8A8_UNORM`):
+`b8g8r8a8_srgb` (`VK_FORMAT_B8G8R8A8_SRGB`) format which performed gamma correction automatically. Now, we will be doing gamma
+correction manually in the post-processing stage (this will prevent having issues when using other stages, such as GUI drawing, that also
+apply gamma correction). Therefore, we need to change that format to this one: `b8g8r8a8_unorm` (`VK_FORMAT_B8G8R8A8_UNORM`):
 
 **File: src/eng/vk/vkSurface.zig**
 ```zig
@@ -874,7 +875,7 @@ pub const VkSurface = struct {
             .format = .b8g8r8a8_unorm,
             .color_space = .srgb_nonlinear_khr,
         };
-        ....
+        ...
     }
     ...
 };
