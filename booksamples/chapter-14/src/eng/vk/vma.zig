@@ -1,3 +1,4 @@
+const std = @import("std");
 const vulkan = @import("vulkan");
 const vke = @import("mod.zig");
 pub const vma = @import("vma_c");
@@ -21,18 +22,17 @@ pub const VkVmaAlloc = struct {
     vmaAlloc: vma.VmaAllocator,
 
     pub fn create(vkInstance: vke.inst.VkInstance, vkPhysDevice: vke.phys.VkPhysDevice, vkDevice: vke.dev.VkDevice) !VkVmaAlloc {
-        const vulkanFuncs = vma.VmaVulkanFunctions{
-            .vkGetInstanceProcAddr = @ptrCast(vkInstance.vkb.dispatch.vkGetInstanceProcAddr),
-            .vkGetDeviceProcAddr = @ptrCast(vkInstance.instanceProxy.wrapper.dispatch.vkGetDeviceProcAddr),
-        };
+        var vulkanFuncs = std.mem.zeroes(vma.VmaVulkanFunctions);
+        vulkanFuncs.vkGetInstanceProcAddr = @ptrCast(vkInstance.vkb.dispatch.vkGetInstanceProcAddr);
+        vulkanFuncs.vkGetDeviceProcAddr = @ptrCast(vkInstance.instanceProxy.wrapper.dispatch.vkGetDeviceProcAddr);
 
-        const createInfo = vma.VmaAllocatorCreateInfo{
-            .physicalDevice = @ptrFromInt(@intFromPtr(vkPhysDevice.pdev)),
-            .device = @ptrFromInt(@intFromPtr(vkDevice.deviceProxy.handle)),
-            .instance = @ptrFromInt(@intFromPtr(vkInstance.instanceProxy.handle)),
-            .pVulkanFunctions = @ptrCast(&vulkanFuncs),
-            .vulkanApiVersion = @bitCast(vulkan.API_VERSION_1_3),
-        };
+        var createInfo = std.mem.zeroes(vma.VmaAllocatorCreateInfo);
+        createInfo.physicalDevice = @ptrFromInt(@intFromPtr(vkPhysDevice.pdev));
+        createInfo.device = @ptrFromInt(@intFromPtr(vkDevice.deviceProxy.handle));
+        createInfo.instance = @ptrFromInt(@intFromPtr(vkInstance.instanceProxy.handle));
+        createInfo.pVulkanFunctions = &vulkanFuncs;
+        createInfo.vulkanApiVersion = @bitCast(vulkan.API_VERSION_1_3);
+
         var vmaAlloc: vma.VmaAllocator = undefined;
         if (vma.vmaCreateAllocator(&createInfo, &vmaAlloc) != 0) {
             return error.VmaAllocatorCreationFailed;

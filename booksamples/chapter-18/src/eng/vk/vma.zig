@@ -1,3 +1,4 @@
+const std = @import("std");
 const vulkan = @import("vulkan");
 const vke = @import("mod.zig");
 pub const vma = @import("vma_c");

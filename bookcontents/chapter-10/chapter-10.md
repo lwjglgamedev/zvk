@@ -99,9 +99,11 @@ We will create a new struct named `VkVmaAlloc` to handle the initialization of t
 
 **File: src/eng/vk/vma.zig**
 ```zig
+const std = @import("std");
 const vulkan = @import("vulkan");
 const vke = @import("mod.zig");
 pub const vma = @import("vma_c");
+
 
 pub const VmaFlags = enum(u32) {
     None = 0,
@@ -122,24 +124,24 @@ pub const VkVmaAlloc = struct {
     vmaAlloc: vma.VmaAllocator,
 
     pub fn create(vkInstance: vke.inst.VkInstance, vkPhysDevice: vke.phys.VkPhysDevice, vkDevice: vke.dev.VkDevice) !VkVmaAlloc {
-        const vulkanFuncs = vma.VmaVulkanFunctions{
-            .vkGetInstanceProcAddr = @ptrCast(vkInstance.vkb.dispatch.vkGetInstanceProcAddr),
-            .vkGetDeviceProcAddr = @ptrCast(vkInstance.instanceProxy.wrapper.dispatch.vkGetDeviceProcAddr),
-        };
+        var vulkanFuncs = std.mem.zeroes(vma.VmaVulkanFunctions);
+        vulkanFuncs.vkGetInstanceProcAddr = @ptrCast(vkInstance.vkb.dispatch.vkGetInstanceProcAddr);
+        vulkanFuncs.vkGetDeviceProcAddr = @ptrCast(vkInstance.instanceProxy.wrapper.dispatch.vkGetDeviceProcAddr);
 
-        const createInfo = vma.VmaAllocatorCreateInfo{
-            .physicalDevice = @ptrFromInt(@intFromPtr(vkPhysDevice.pdev)),
-            .device = @ptrFromInt(@intFromPtr(vkDevice.deviceProxy.handle)),
-            .instance = @ptrFromInt(@intFromPtr(vkInstance.instanceProxy.handle)),
-            .pVulkanFunctions = @ptrCast(&vulkanFuncs),
-            .vulkanApiVersion = @bitCast(vulkan.API_VERSION_1_3),
-        };
+        var createInfo = std.mem.zeroes(vma.VmaAllocatorCreateInfo);
+        createInfo.physicalDevice = @ptrFromInt(@intFromPtr(vkPhysDevice.pdev));
+        createInfo.device = @ptrFromInt(@intFromPtr(vkDevice.deviceProxy.handle));
+        createInfo.instance = @ptrFromInt(@intFromPtr(vkInstance.instanceProxy.handle));
+        createInfo.pVulkanFunctions = &vulkanFuncs;
+        createInfo.vulkanApiVersion = @bitCast(vulkan.API_VERSION_1_3);
+
         var vmaAlloc: vma.VmaAllocator = undefined;
         if (vma.vmaCreateAllocator(&createInfo, &vmaAlloc) != 0) {
             return error.VmaAllocatorCreationFailed;
         }
         return .{ .vmaAlloc = vmaAlloc };
     }
+
 
     pub fn cleanup(self: *const VkVmaAlloc) void {
         vma.vmaDestroyAllocator(self.vmaAlloc);
@@ -174,6 +176,7 @@ pub const VkCtx = struct {
     }
 
     pub fn cleanup(self: *VkCtx, allocator: std.mem.Allocator) void {
+        ...
         self.vkVmaAlloc.cleanup();
         ...
     }
@@ -247,16 +250,16 @@ pub const VkBuffer = struct {
 };
 ```
 
-The `create` function has split the old `usage` parameter into two: `bufferUsage` to control the buffer usage characteristics and
-`vmaUsage` to tune the memory usage. Buffer creation information is almost identical except for the `bufferUsage` parameter. To allocate
-the buffer memory using the VMA library we need to create a `VmaAllocationCreateInfo` structure which is defined by the following
-attributes:
+The `create` function now receives four parameters that control how the buffer and its memory are created:
 
-- `requiredFlags`: This will control the memory requirements (for example, if we are using the `VK_MEMORY_PROPERTY_HOST_COHERENT_BIT` flag).
-It can have a value equal to `0` if this is specified in another way.
-- `usage`: This will indicate the intended usage for this buffer. For example, if it should be accessed only by the GPU
-(`VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE`) or the CPU (`VMA_MEMORY_USAGE_AUTO_PREFER_HOST`). Regarding this attribute, the recommended approach
-is to always set it to `VMA_MEMORY_USAGE_AUTO` and let VMA manage it for us.
+- `bufferUsage`: The Vulkan buffer usage flags (for example, `transfer_src` or `vertex_buffer`). It is used in the `VkBufferCreateInfo`
+structure, which is otherwise the same as before.
+- `vmaFlags`: The VMA allocation flags (`VMA_ALLOCATION_CREATE_X`), such as `VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT`
+for buffers that the CPU writes to.
+- `vmaUsage`: The intended memory usage, which tells VMA how the buffer will be used. The recommended approach is to always set it to 
+`VMA_MEMORY_USAGE_AUTO` and let VMA manage it for us.
+- `vmaReqFlags`: The Vulkan memory property flags that the allocated memory must have, such as
+`VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT` or `VK_MEMORY_PROPERTY_HOST_COHERENT_BIT`.
 
 After that, we call the `vmaCreateBuffer` function which creates the Vulkan buffer, allocates the memory for it and binds the buffer to the
 allocated memory. The rest of the functions of the `VkBuffer` struct that also need to be modified are shown below:
@@ -295,7 +298,7 @@ want to use the coherent flag to do it automatically for us.
 
 
 The code inside the `src/eng/vk/vkImage.zig` file needs substantial changes, since the allocation mechanisms for images and the associated
-buffers change a lot when using VMA. We first need to define memory usage flags in the `VkImageData` struct:
+memory change a lot when using VMA. We first need to define memory usage flags in the `VkImageData` struct:
 
 **File: src/eng/vk/vkImage.zig**
 ```zig

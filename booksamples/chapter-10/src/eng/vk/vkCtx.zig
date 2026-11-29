@@ -61,9 +61,9 @@ pub const VkCtx = struct {
     }
 
     pub fn cleanup(self: *VkCtx, allocator: std.mem.Allocator) void {
-        self.vkVmaAlloc.cleanup();
         self.vkDescAllocator.cleanup(allocator, self.vkDevice);
         self.vkSwapChain.cleanup(allocator, self.vkDevice);
+        self.vkVmaAlloc.cleanup();
         self.vkDevice.cleanup(allocator);
         self.vkSurface.cleanup(self.vkInstance);
         self.vkInstance.cleanup(allocator);
