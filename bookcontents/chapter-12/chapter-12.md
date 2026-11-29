@@ -1,10 +1,10 @@
 # Chapter 12 - GUI
 
-In this chapter we will add the capability to display Graphical User Interfaces (GUI) on top of the rendered scene. We will use the
+In this chapter we will add the capability to display Graphical User Interfaces (GUIs) on top of the rendered scene. We will use the
 [Dear ImGui library](https://github.com/ocornut/imgui) through the [zgui](https://github.com/zig-gamedev/zgui) bindings. ImGui is a
-light-weight GUI library render-agnostic which can be used with OpenGL, DirectX or Vulkan. We can construct complex GUIs, capable of
+lightweight, render-agnostic GUI library that can be used with OpenGL, DirectX or Vulkan. We can construct complex GUIs, capable of
 reacting to user input, and get its output as vertex buffers which we can render in our application as other regular shapes. The purpose of
-this chapter is not to explain ImGui deeply, but to show how can it be integrated with our Vulkan based render pipeline.
+this chapter is not to explain ImGui deeply, but to show how it can be integrated with our Vulkan based render pipeline.
 
 You can find the complete source code for this chapter [here](../../booksamples/chapter-12).
 
@@ -24,7 +24,7 @@ pub fn build(b: *std.Build) void {
         .shared = false,
         .with_implot = false,
     });
-    const zgui = zguiDep.module("root");    
+    const zgui = zguiDep.module("root");
     ...
     eng.addImport("zgui", zgui);
     ...
@@ -37,9 +37,9 @@ pub fn build(b: *std.Build) void {
 
 ## Render the GUI
 
-In this case, we will be rendering the GUI elements over the scene. Since we do not want to apply any additional filtering, since ImGui
-applies its own gamma correction we will render the GUI after the post-processing stage. We will perform the render in a new struct named
-`RenderGui` which is defined in the `src/eng/renderGui.zig` and you should include in the `mod.zig` file
+In this case, we will be rendering the GUI elements over the scene. Since we do not want to apply any additional filtering and ImGui
+applies its own gamma correction, we will render the GUI after the post-processing stage. We will perform the render in a new struct named
+`RenderGui` which is defined in `src/eng/renderGui.zig` and which you should include in the `mod.zig` file
 (`pub const rgui = @import("renderGui.zig");`). It starts like this:
 
 **File: src/eng/renderGui.zig**
@@ -92,9 +92,9 @@ const GuiVtxBuffDesc = struct {
 ```
 
 The `PushConstants` struct defines the parameters that we will pass as push constants to the shaders used during GUI render. In this case
-we will pass a scale factor for x and y axis. The `GuiVtxBuffDesc` struct defines the vertex input structure that we will use in the 
-shaders. We will see later on how that ImGui updates dynamically vertex information responding to the GUI drawing functions, and therefore,
-imposes a vertex structure which is defined by an `x` and `y` positions (We are rendering 2D GUIs), texture coordinates and a color. Let's
+we will pass a scale factor for the x and y axes. The `GuiVtxBuffDesc` struct defines the vertex input structure that we will use in the
+shaders. We will see later on how ImGui dynamically updates vertex information in response to the GUI drawing functions, and therefore,
+imposes a vertex structure defined by an `x` and `y` position (we are rendering 2D GUIs), texture coordinates and a color. Let's
 continue with the code:
 
 **File: src/eng/renderGui.zig**
@@ -237,7 +237,7 @@ pub const RenderGui = struct {
 };
 ```
 
-The next step is to build two arrays of buffers (as many as frame in flight). Those buffers will hold the vertices and associated indices
+The next step is to build two arrays of buffers (as many as frames in flight). Those buffers will hold the vertices and associated indices
 to render the GUI. They will be updated each frame to reflect the GUI state. They will need to be permanently accessible by both the CPU
 and the GPU. We will create them initially with a default size although they can later change in size dynamically. We will see later how to
 populate them. We will also need an instance of `TextureCache` to host the textures associated with the GUI. With all that information we
@@ -268,7 +268,7 @@ pub const RenderGui = struct {
 };
 ```
 
-In the `create` function we used the `initGUI` function  where we initialize the resources required by ImGui:
+In the `create` function we used the `initGUI` function where we initialize the resources required by ImGui:
 
 **File: src/eng/renderGui.zig**
 ```zig
@@ -287,13 +287,12 @@ pub const RenderGui = struct {
 
 In the `initGUI` method, we first need to call the `init` ImGui function. This should be the very first call prior to invoking any other
 ImGui functions. After that, we retrieve a reference to the `io`, and call the `setIniFilename` function with a null argument. The reason
-for doing that, is that ImGui, by default, will create a file named `imgui.ini` when the context is destroyed. This `imgui.ini` file will
+for doing that is that ImGui, by default, will create a file named `imgui.ini` when the context is destroyed. This `imgui.ini` file will
 hold the position and size of the GUI elements, so they can be restored to their last positions. We will not be using that feature,
 so we set `null` as the parameter of the `setIniFilename` function to deactivate it. After that, we need to set the `renderer_has_textures`
-flag to true. By setting this we are telling ImGui that our render backend (the render which will be in charge to render to screen) has
-texture capabilities. In addition we will enable dynamic font textures which is required by modern ImGui features. After that we set the
-size of the display to match the render area., in our case, since we will be rendering after the post-processing stage it will
-match swap chain extent.
+flag to true. By setting this we are telling ImGui that our render backend (the renderer which will be in charge of rendering to the
+screen) has texture capabilities. After that we set the size of the display to match the render area. In our case, since we will be
+rendering after the post-processing stage it will match the swap chain extent.
 
 We will define a `render` function that looks like this:
 
@@ -379,7 +378,7 @@ pub const RenderGui = struct {
                     .offset = .{ .x = x, .y = y },
                     .extent = .{ .width = @intCast(z - x), .height = @intCast(w - y) },
                 }};
-                device.cmdSetScissor(cmdHandle, 0,  &scissor);
+                device.cmdSetScissor(cmdHandle, 0, &scissor);
 
                 const descSetInt = @intFromPtr(cmd.texture_ref.tex_data.?.backend_user_data.?);
                 const descSet: vulkan.DescriptorSet = @enumFromInt(descSetInt);
@@ -412,14 +411,14 @@ pub const RenderGui = struct {
 };
 ```
 
-The first thing that we do is to update the buffers that we will used to store vertices and indices. We will use separate buffers per
-frames in flight. We will use just a single buffer (one for vertices and one for indices) when rendering the GUI elements, that is, we will
-not have separate vertices buffers for the different GUI elements, just a single vertex buffer and a single index buffer. We will populate
+The first thing that we do is to update the buffers that we will use to store vertices and indices. We will use separate buffers per
+frame in flight. We will use just a single buffer (one for vertices and one for indices) when rendering the GUI elements, that is, we will
+not have separate vertex buffers for the different GUI elements, just a single vertex buffer and a single index buffer. We will populate
 those buffers in the `updateBuffers` function which will return `false` if there is nothing to render. The next step is to call the
 `updateGuiTextures` function which will be used to dynamically build or update the textures used by the GUI. Modern ImGui library does not
 build a texture atlas at startup but can recreate the textures used to render the GUI dynamically, so we need to wait until we are
 rendering to create or update the textures. We will see the implementation later on. After that, we just do the usual steps, begin the
-render, bind the pipeline, set the view port and bind the vertex and indices buffers. Then, we set push constants to pass a scaling factor
+render, bind the pipeline, set the viewport and bind the vertex and index buffers. Then, we set push constants to pass a scaling factor
 (composed by two floats). ImGui will use a coordinate system which sets `(0, 0)` at the top left corner of the screen and `(width, height)`
 as the bottom right corner, being `width` and `height` the values set in the `ImGuiIO` `setDisplaySize` method call. We need to transform
 from that coordinate system to one in the range of `[-1, 1]` for x and y axis, which will be done in the vertex shader with the help of
@@ -557,8 +556,8 @@ pub const RenderGui = struct {
 };
 ```
 
-As it has been described before, we will have two set of buffers, one for the vertices and the other one for the indices. We will have as
-many buffers frames in flight we have, We first check if `drawData` is null, which may be caused because we have not initialized the GUI
+As it has been described before, we will have two sets of buffers, one for the vertices and the other one for the indices. We will have as
+many buffers as frames in flight. We first check if `drawData` is null, which may be caused because we have not initialized the GUI
 or we do not have anything to render. After that, we retrieve the total size of the vertices and indices buffers to accommodate the
 render of the GUI elements in this frame. If there are no vertices or no indices, we just return. If the buffers do not have enough space
 we create new Vulkan buffers cleaning up the old ones. The buffers need to be accessed from both the GPU and the application so
@@ -637,25 +636,25 @@ pub const RenderGui = struct {
 We first check if there is no drawing data so we can return. After that we iterate over the drawing commands checking the `TextureData`
 status code. Since we enabled the `renderer_has_textures` flag in the `initGUI` function, any drawing code will have, at least, the default
 texture used by ImGui to render. In case we may have a widget with a specific image it may have a different texture than the default one,
-but the process will be same. If the texture is not in the creation (`want_create`) or update state (`want_updates`) we just continue.
+but the process will be the same. If the texture is not in the creation (`want_create`) or update state (`want_updates`) we just continue.
 
-For the textures that need to be created or updated, we first retrieve the texture data and create an unique identifier. The identifier
-will use the `TextureData` `tex_id` attribute which will be unique per texture. If want to update the texture, we just retrieve the
-associated texture form the cache (using the previously created identifier) and call a new  function defined in the `VkTexture` struct to
-update the contents of the image. When updating the texture we need to access to get the texture reference from the tetxure cache since we
-need to update its state, therefore we invoke the `getTextureRef` function which return a reference to it, not a copy. This is a new
+For the textures that need to be created or updated, we first retrieve the texture data and create a unique identifier. The identifier
+will use the `TextureData` `tex_id` attribute which will be unique per texture. If we want to update the texture, we just retrieve the
+associated texture from the cache (using the previously created identifier) and call a new function defined in the `VkTexture` struct to
+update the contents of the image. When updating the texture we need to get the texture reference from the texture cache since we
+need to update its state; therefore we invoke the `getTextureRef` function which returns a reference to it, not a copy. This is a new
 function that we will add to the `TextureCache` struct.
 
 If we need to create a new texture, we just fill the `TextureInfo` structure using the `TextureData` information, create the texture by
-adding to the texture cache, and create an associated descriptor set. After we have created the descriptor set, we need to update the
+adding it to the texture cache, and create an associated descriptor set. After we have created the descriptor set, we need to update the
 `backend_user_data` attribute to store it and associate the image with the descriptor set.
 
-When we have processed the texture we need to change its state to `gui.TextureStatus.ok`. Remember that the same texture may be associated
-to multiple drawing commands, so we need to avoid reprocessing the same texture again and again. Finally, we need to record the layout 
+When we have processed the texture we need to change its state to `zgui.TextureStatus.ok`. Remember that the same texture may be associated
+to multiple drawing commands, so we need to avoid reprocessing the same texture again and again. Finally, we need to record the layout
 transition of the textures created or updated by calling the `recordTextures` over the `guiTextureCache`.
 
-The `renderGui.zig` file provides also a utility function to create a `zgui.TextureData` instance. This may be used to associate
-an image to a ImGui widget. It takes a `zstbi.Image`reference which will contain the image data, and an identifier which shall be unique.
+The `renderGui.zig` file also provides a utility function to create a `zgui.TextureData` instance. This may be used to associate
+an image to an ImGui widget. It takes a `zstbi.Image` reference containing the image data, and an identifier which shall be unique.
 ImGui will use the `0` identifier for the default texture.
 
 **File: src/eng/renderGui.zig**
@@ -692,7 +691,7 @@ pub fn createTextureData(texId: u32, textureImage: *const zstbi.Image) zgui.Text
 }
 ```
 
-We will need to create two new shaders named `gui_vtx.glsl` and `gui_frg.glsl` so we need to include the in the `build.zig` file:
+We will need to create two new shaders named `gui_vtx.glsl` and `gui_frg.glsl` so we need to include them in the `build.zig` file:
 
 **File: build.zig**
 ```zig
@@ -702,7 +701,7 @@ pub fn build(b: *std.Build) void {
         ...
         .{ .path = "res/shaders/gui_vtx.glsl", .stage = "vertex" },
         .{ .path = "res/shaders/gui_frg.glsl", .stage = "fragment" },
-    };    
+    };
     ...
 }
 ```
@@ -781,11 +780,11 @@ pub const VkTexture = struct {
         self.cleanupStgBuffer(vkCtx);
         self.vkStageBuffer = vkStageBuffer;
         self.recorded = false;
-    } 
+    }
 }
 ```
 
-We just create a new stating buffer with the image contents, copy the data to it and reset the `recorded` flag so the texture can
+We just create a new staging buffer with the image contents, copy the data to it and reset the `recorded` flag so the texture
 layout can transition to the proper state when recording the layout transitions.
 
 The new `getTextureRef` function in the `TextureCache` struct is defined like this:
@@ -794,7 +793,7 @@ The new `getTextureRef` function in the `TextureCache` struct is defined like th
 ```zig
 pub const TextureCache = struct {
     ...
-pub fn getTextureRef(self: *const TextureCache, id: []const u8) !*vk.text.VkTexture {
+    pub fn getTextureRef(self: *const TextureCache, id: []const u8) !*vk.text.VkTexture {
     return self.textureMap.getPtr(id) orelse error.TextureNotFound;
 }
     ...
@@ -854,10 +853,10 @@ pub const Render = struct {
 ```
 
 We need to instantiate the `RenderGui` struct in the `Render` `create` function and free it in the `cleanup` one. In the `render` function
-we just call the `RenderGui` `function` after we have finished with post-processing.
+we just call the `RenderGui` `render` function after we have finished with post-processing.
 
 We will also need to modify the `Wnd` struct to properly handle text input in ImGui. We will first enable text input processing in SDL3.
-By doing so, we will be able to get tetx input processed and handle properly the text taking into consideration the keyboard layout and the
+By doing so, we will be able to get text input processed and handle the text properly, taking into consideration the keyboard layout and the
 state of special keys (such as caps lock, etc.):
 
 **File: src/eng/wnd.zig**
@@ -869,14 +868,14 @@ pub const Wnd = struct {
     ...
     pub fn create(wndTitle: [:0]const u8) !Wnd {
         ...
-        try sdl3.keyboard.startTextInput(window);        
+        try sdl3.keyboard.startTextInput(window);
         ...
     }
     ...
 };
 ```
 
-In the `pollEvents` function we will react to `mouse_wheel`, `key_up`, `key_down` and `text_input` events (If we do not call the
+In the `pollEvents` function we will react to `mouse_wheel`, `key_up`, `key_down` and `text_input` events (if we do not call the
 `startTextInput` function we would not receive the `text_input` event):
 
 **File: src/eng/wnd.zig**
@@ -949,10 +948,10 @@ pub const Wnd = struct {
 };
 ```
 
-The `processMouseWheel` function just passes the mouse wheel changes to ImGui if it the mouse is over the ImGui window (the
-`getWantCaptureMouse` function will return true in this case). The `processTextInput` just receives the text entered by the user if ImGui
-wants to process keyboard events (that is, the mouse is over an ImGui Window). The `processKey` function is called to process key up and key
-down events and pass them to ImGui. We need to translate from SDL3 key codes to ImGui key codes by calling the `toZgui` function which is
+The `processMouseWheel` function just passes the mouse wheel changes to ImGui if the mouse is over the ImGui window (the
+`getWantCaptureMouse` function will return true in this case). The `processTextInput` function just receives the text entered by the user
+if ImGui wants to process keyboard events (that is, the mouse is over an ImGui window). The `processKey` function is called to process key
+up and key down events and pass them to ImGui. We need to translate from SDL3 key codes to ImGui key codes by calling the `toZgui` function
 defined like this:
 
 **File: src/eng/wnd.zig**
@@ -1137,16 +1136,16 @@ const Game = struct {
         } else if (engCtx.wnd.isKeyPressed(sdl3.Scancode.two)) {
             self.defaultGui = false;
         }
-        ...        
-    }    
+        ...
+    }
     ...
 };
 ```
 
-We have two possible GUI Windows to show, the default ImGui demo window and a simple one window which shows a texture. ImGui is an immediate
+We have two possible GUI windows to show, the default ImGui demo window and a simple window which shows a texture. ImGui is an immediate
 mode library, therefore, we need to define the GUI contents in each frame, so we put that code in a `handleGui` function which is invoked
-by the `input` one. It returns a `bool` indictaing if the input has been processed by ImGui components. In order to use an image with an
-ImGui widget we need to create `zgui.TextureData` instance which is created in the `init` function. We will show the demo window when
+by the `input` one. It returns a `bool` indicating if the input has been processed by ImGui components. In order to use an image with an
+ImGui widget we need to create a `zgui.TextureData` instance which is created in the `init` function. We will show the demo window when
 pressing the `1` key and the simple window with an image when pressing the `2` key.
 
 ![Screen Shot](rc12-screen-shot.png)
