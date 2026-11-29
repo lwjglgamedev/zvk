@@ -1275,7 +1275,7 @@ const Game = struct {
     ...
     pub fn init(self: *Game, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
         ...
-        engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.1 };
+        engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.6 };
 
         const dirLight = eng.scn.Light{
             .color = zm.Vec{ 1.0, 1.0, 1.0, 1.0 },
