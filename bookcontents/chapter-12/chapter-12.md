@@ -120,7 +120,7 @@ pub const RenderGui = struct {
 
         // Textures
         const samplerInfo = vk.text.VkTextSamplerInfo{
-            .addressMode = vulkan.SamplerAddressMode.repeat,
+            .addressMode = vulkan.SamplerAddressMode.clamp_to_edge,
             .anisotropy = false,
             .borderColor = vulkan.BorderColor.float_opaque_black,
         };
