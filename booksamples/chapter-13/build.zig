@@ -75,7 +75,10 @@ pub fn build(b: *std.Build) void {
     const zgui = zguiDep.module("root");
 
     // zaudio
-    const zaudioDep = b.dependency("zaudio", .{});
+    const zaudioDep = b.dependency("zaudio", .{
+        .target = target,
+        .optimize = optimize,
+    });
     const zaudio = zaudioDep.module("root");
 
     // Com
