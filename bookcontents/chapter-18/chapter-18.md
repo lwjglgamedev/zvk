@@ -216,7 +216,7 @@ We will update now the `RenderScn` struct to adapt it to the changes in the shad
 **File: src/eng/renderScn.zig**
 ```zig
 ...
-pub const VtxBuffDesc = struct {
+pub const VtxBuffDesc = extern struct {
     pub const binding_description = vulkan.VertexInputBindingDescription{
         .binding = 0,
         .stride = @sizeOf(VtxBuffDesc),

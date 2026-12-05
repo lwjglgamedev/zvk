@@ -148,7 +148,7 @@ In order to support this, we will create a struct named `VtxBuffDesc` which is d
 
 **File: src/eng/renderScn.zig**
 ```zig
-pub const VtxBuffDesc = struct {
+pub const VtxBuffDesc = extern struct {
     pub const binding_description = vulkan.VertexInputBindingDescription{
         .binding = 0,
         .stride = @sizeOf(VtxBuffDesc),

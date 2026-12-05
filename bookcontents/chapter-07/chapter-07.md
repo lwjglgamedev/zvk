@@ -263,7 +263,7 @@ components to pass some color information (at least for two color channels). We 
 
 **File: src/eng/renderScn.zig**
 ```zig
-pub const VtxBuffDesc = struct {
+pub const VtxBuffDesc = extern struct {
     pub const binding_description = vulkan.VertexInputBindingDescription{
         .binding = 0,
         .stride = @sizeOf(VtxBuffDesc),

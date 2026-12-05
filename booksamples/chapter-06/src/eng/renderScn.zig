@@ -4,7 +4,7 @@ const std = @import("std");
 const vk = @import("vk");
 const vulkan = @import("vulkan");
 
-pub const VtxBuffDesc = struct {
+pub const VtxBuffDesc = extern struct {
     pub const binding_description = vulkan.VertexInputBindingDescription{
         .binding = 0,
         .stride = @sizeOf(VtxBuffDesc),

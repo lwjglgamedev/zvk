@@ -217,7 +217,7 @@ attributes so they can be accessed in shaders:
 
 **File: src/eng/renderScn.zig**
 ```zig
-pub const VtxBuffDesc = struct {
+pub const VtxBuffDesc = extern struct {
     ...
     pub const attribute_description = [_]vulkan.VertexInputAttributeDescription{
         ...  
@@ -650,15 +650,12 @@ void main()
     outNormal = vec4(newNormal, 1.0);
 
     float ao = 1.0f;
-    float roughnessFactor = 0.0f;
-    float metallicFactor = 0.0f;
+    float roughnessFactor = material.roughnessFactor;
+    float metallicFactor = material.metallicFactor;
     if (material.hasRoughMap > 0) {
-        vec4 metRoughValue = texture(textSampler[material.roughMapIdx], inTextCoords);
-        roughnessFactor = metRoughValue.g;
-        metallicFactor = metRoughValue.b;
-    } else {
-        roughnessFactor = material.roughnessFactor;
-        metallicFactor = material.metallicFactor;
+        vec4 value = texture(textSampler[material.roughMapIdx], inTextCoords);
+        roughnessFactor *= value.g;
+        metallicFactor *= value.b;
     }
 
     outPBR = vec4(ao, roughnessFactor, metallicFactor, 1.0f);
@@ -729,9 +726,7 @@ In order to use lights in the shaders we need to modify the `RenderLight` struct
 ```zig
 const DESC_ID_LIGHTS = "RENDER_LIGHT_DESC_ID_LIGHTS";
 const DESC_ID_SCENE_INFO = "RENDER_LIGHT_DESC_ID_SCENE_INFO";
-const LIGHTS_BYTES_SIZE: u32 = 32;
-const SCENE_INFO_BYTES_SIZE: u32 = 32;
-...
+const SCENE_INFO_BYTES_SIZE: u32 = 32;...
 pub const RenderLight = struct {
     buffsLights: []vk.buf.VkBuffer,
     buffsSceneInfo: []vk.buf.VkBuffer,

@@ -69,15 +69,12 @@ void main()
     outNormal = vec4(newNormal, 1.0);
 
     float ao = 1.0f;
-    float roughnessFactor = 0.0f;
-    float metallicFactor = 0.0f;
+    float roughnessFactor = material.roughnessFactor;
+    float metallicFactor = material.metallicFactor;
     if (material.hasRoughMap > 0) {
-        vec4 metRoughValue = texture(textSampler[material.roughMapIdx], inTextCoords);
-        roughnessFactor = metRoughValue.g;
-        metallicFactor = metRoughValue.b;
-    } else {
-        roughnessFactor = material.roughnessFactor;
-        metallicFactor = material.metallicFactor;
+        vec4 value = texture(textSampler[material.roughMapIdx], inTextCoords);
+        roughnessFactor *= value.g;
+        metallicFactor *= value.b;
     }
 
     outPBR = vec4(ao, roughnessFactor, metallicFactor, 1.0f);
