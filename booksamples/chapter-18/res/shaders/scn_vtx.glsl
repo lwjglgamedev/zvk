@@ -44,10 +44,10 @@ void main()
     Vertex vertex = vertexData.vertices[index];
     vec4 worldPos = push_constants.modelMatrix * vec4(vertex.inPos, 1);
     gl_Position   = camUniform.projMatrix * camUniform.viewMatrix * worldPos;
-    mat3 mNormal  = transpose(inverse(mat3(push_constants.modelMatrix)));
+    mat3 model = mat3(push_constants.modelMatrix);
     outPos        = worldPos;
     outTextCoords = vertex.inTextCoords;
-    outNormal     = normalize(mNormal * vertex.inNormal);
-    outTangent    = normalize(mNormal * vertex.inTangent);
-    outBitangent  = normalize(mNormal * vertex.inBitangent);
+    outNormal     = normalize(transpose(inverse(model)) * vertex.inNormal);
+    outTangent    = normalize(model * vertex.inTangent);
+    outBitangent  = normalize(model * vertex.inBitangent);    
 }

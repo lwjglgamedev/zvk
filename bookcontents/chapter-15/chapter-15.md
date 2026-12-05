@@ -1,6 +1,6 @@
 # Chapter 15 - Deferred Rendering (II)
 
-In this chapter we will complete deferred shading example by adding support for lights and PBR (Physically based rendering) to improve the
+In this chapter we will complete the deferred shading example by adding support for lights and PBR (Physically based rendering) to improve the
 visuals. You can find the complete source code for this chapter [here](../../booksamples/chapter-15).
 
 ## PBR
@@ -14,7 +14,7 @@ terms of the [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/legal
 
 ## Material changes
 
-We will need to modify the flgas we use to load the models to use this:
+We will need to modify the flags we use to load the models to use this:
 
 **File: src/eng/modelGen.zig**
 ```zig
@@ -212,7 +212,7 @@ pub fn main(init: std.process.Init) !void {
 
 ## Data loading changes
 
-We need to update the `MaterialData` (`modelData.zig`)struct to be able to include the new data:
+We need to update the `MaterialData` (`modelData.zig`) struct to be able to include the new data:
 
 **File: src/eng/modelData.zig**
 ```zig
@@ -248,7 +248,7 @@ pub fn loadMaterials(allocator: std.mem.Allocator, io:std.Io, path: []const u8) 
 ```
 
 We need to modify the structure used while rendering the scene to be able to include the normals, tangents and bitangents new input
-attributes so they can accessed in shaders:
+attributes so they can be accessed in shaders:
 
 **File: src/eng/renderScn.zig**
 ```zig
@@ -468,7 +468,7 @@ We will see how we will use lighting information when viewing the modifications 
 
 ## Scene render modifications
 
-The `RenderScn` struct just require a slight change, we need to use more than one attachment. Since all of them will use the same format,
+The `RenderScn` struct just requires a slight change, we need to use more than one attachment. Since all of them will use the same format,
 we already prepared the code in the previous chapter to be able to support more than one attachment. Therefore, we just need to update the
 constant value used to model the number of attachments to `4`:
 
@@ -491,7 +491,7 @@ this attachment by reconstructing world position in the lighting stage from exis
 In our case, we will use it for simplicity. However, it is always a good idea to reduce the size of the attachments used in deferred render.
 - Albedo attachment: the same attachment used in previous chapter where we just dump albedo color.
 - Normals attachment which will hold normals data.
-- The PBR attachment will hold information used for PBR shading (more on this later on). That is it will store information about the
+- The PBR attachment will hold information used for PBR shading (more on this later on). That is, it will store information about the
 roughness and metal factors of the materials.
 
 In addition to that we will create a new utility function in the `vkUtils.zig` file to be able to create an array of buffers associated,
@@ -533,7 +533,7 @@ pub fn createHostVisibleBuffs(
 }
 ```
 
-We will use this function in the `RenderScene` struct, in the `create` function when initializing the buffers, and their descriptor sets,
+We will use this function in the `RenderScn` struct, in the `create` function when initializing the buffers, and their descriptor sets,
 associated to camera information:
 
 **File: src/eng/renderScn.zig**
@@ -565,7 +565,7 @@ pub const RenderScn = struct {
 
 Therefore, the `createCamBuffers` function is not needed any more.
 
-It is turn now to examine the shaders. The `scn_vtx.glsl` vertex shader is defined like this:
+Now it is time to examine the shaders. The `scn_vtx.glsl` vertex shader is defined like this:
 
 **File: res/shaders/scn_vtx.glsl**
 ```glsl
@@ -596,12 +596,12 @@ void main()
 {
     vec4 worldPos = push_constants.modelMatrix * vec4(inPos, 1);
     gl_Position   = camUniform.projMatrix * camUniform.viewMatrix * worldPos;
-    mat3 mNormal  = transpose(inverse(mat3(push_constants.modelMatrix)));
+    mat3 model = mat3(push_constants.modelMatrix);
     outPos        = worldPos;
     outTextCoords = inTextCoords;
-    outNormal     = normalize(mNormal * inNormal);
-    outTangent    = normalize(mNormal * inTangent);
-    outBitangent  = normalize(mNormal * inBitangent);    
+    outNormal     = normalize(transpose(inverse(model)) * inNormal);
+    outTangent    = normalize(model * inTangent);
+    outBitangent  = normalize(model * inBitangent);    
 }
 ```
 
@@ -705,12 +705,12 @@ occlusion, roughness factor and metallic factor). The `Material` structure has a
 `calcNormal` function is used to transform the normals if a normal map has been defined. If the material has defined a normals map, we
 sample from it using the texture coordinates and transform it to the range [-1, 1] (Texture values are defined in the range [0, 1]). After
 that, we multiply the normal by the TBN matrix. What is the reason for this? Normal maps are usually built so the normal coordinates point
-in the positive z direction (that is why the usually have that blueish color). They are expressed in tangent space. We need to transform
+in the positive z direction (that is why they usually have that bluish color). They are expressed in tangent space. We need to transform
 them to world coordinates space, this is why we multiply them by the TBN (Tangent Bitangent Normal) matrix. You can find an excellent
 explanation about the calculations [Normal mapping](https://learnopengl.com/Advanced-Lighting/Normal-Mapping). 
 
 The main block gets the albedo color as in the previous chapter, but, after that, we discard fragments with an alpha value below a certain
-threshold. This is a trick to avoid apply lighting to transparent fragments. But, why do we do that? We are already rendering first non
+threshold. This is a trick to avoid applying lighting to transparent fragments. But, why do we do that? We are already rendering first non
 transparent objects. The reason for that, is that we are outputting not only color information but normals and PBR data, which will be used
 in the lighting stage to calculate final color. And by doing so, we are blending, not only color information (which would work ok just by
 rendering non transparent objects first), but all this additional information (normals, etc.). We would be getting normals that are a
@@ -721,7 +721,7 @@ when examining some transparent objects:
 
 So, why not just simply apply blending to just the albedo attachment? If we would do that, we would have another problem, which normal
 information we would get? We would be viewing albedo information which is a mix of the different fragments with the normal information of
-the less distant one, which may be the transparent one. The solution we apply, although is not ideal, it is good enough. The fact is that
+the less distant one, which may be the transparent one. The solution we apply, although it is not ideal, it is good enough. The fact is that
 deferred rendering does not deal very well with transparencies. In fact, the recommended approach is to render transparent objects in a
 separate render stage with a "forward" render approach.
 
@@ -758,7 +758,7 @@ The following picture shows how the output attachments look like (excluding dept
 
 ## Light stage modifications
 
-In order to use lights in the shaders we need modify the `RenderLight` struct:
+In order to use lights in the shaders we need to modify the `RenderLight` struct:
 
 **File: src/eng/renderLight.zig**
 ```zig
@@ -903,28 +903,6 @@ as frames in flight.
 In the `render` function we will use those new descriptor sets and call two `update` functions (`updateSceneInfo` and `updateLights`) to
 store the proper data in the associated buffers:
 
-**File: LightRender.java**
-```java
-public class LightRender {
-    ...
-    public void render(EngCtx engCtx, VkCtx vkCtx, CmdBuffer cmdBuffer, MrtAttachments mrtAttachments, int currentFrame) {
-        ...
-            LongBuffer descriptorSets = stack.mallocLong(3)
-                    .put(0, descAllocator.getDescSet(DESC_ID_ATT).getVkDescriptorSet())
-                    .put(1, descAllocator.getDescSet(DESC_ID_LIGHTS, currentFrame).getVkDescriptorSet())
-                    .put(2, descAllocator.getDescSet(DESC_ID_SCENE, currentFrame).getVkDescriptorSet());
-
-            Scene scene = engCtx.scene();
-            updateSceneInfo(vkCtx, scene, currentFrame);
-            updateLights(vkCtx, scene, currentFrame);
-        ...
-    }
-    ...
-}
-```
-
-The `updateSceneInfo` is defined like this:
-
 **File: src/eng/renderLight.zig**
 ```zig
 pub const RenderLight = struct {
@@ -956,7 +934,7 @@ pub const RenderLight = struct {
     ...
 };
 ```
-The `updateLights` function just iterates over the lights array and dump its data to the buffer associated to current frame:
+The `updateLights` function just iterates over the lights array and dumps its data to the buffer associated to current frame:
 
 **File: src/eng/renderLight.zig**
 ```zig
@@ -1000,8 +978,8 @@ pub const RenderLight = struct {
 };
 ```
 
-In the `updateSceneInfo` function we just dump ambient light, camera position, ambient light values and the number of lights that are
-active (remember that we have a maximum number of lights, but we can just have just one or two active). 
+In the `updateSceneInfo` function we just dump ambient light color, camera position, and the number of lights that are
+active (remember that we have a maximum number of lights, but we can have just one or two active). 
 
 **File: src/eng/renderLight.zig**
 ```zig
@@ -1192,7 +1170,7 @@ void main() {
     float ambientLightIntensity = sceneInfo.ambientLight.a;
 
     float ao = pbr.r;
-    float roughness = pbr.g;
+    float roughness = clamp(pbr.g, 0.04, 1.0);
     float metallic  = pbr.b;
 
     vec3 N = normalize(normal);
@@ -1218,10 +1196,10 @@ void main() {
 ```
 
 We first sample the albedo, normal map, world position and the PBR attachment according to current fragment coordinates. With all that
-information we can perform lighting calculation. We have two types of light, directional (which are defined by a direction) and point lights
+information we can perform lighting calculations. We have two types of light, directional (which are defined by a direction) and point lights
 (which are defined by a position). In the case of directional lights, there will be no attenuation and will use its direction as the
 position. In the case of point lights we calculate the attenuation based on the distance with the fragment position. We calculate how much
-each light contributes to the final color, which is composed by an ambient factor and the sum of all light contributions.
+each light contributes to the final color, which is composed of an ambient factor and the sum of all light contributions.
 
 ## Other modifications
 
@@ -1261,7 +1239,7 @@ pub const Render = struct {
 
 ## Setting up some lights
 
-The last step is to setup some lights in our scene. We will define the ambient light color, a directional light and one green point light.
+The last step is to set up some lights in our scene. We will define the ambient light color, a directional light and one green point light.
 We will add also a small GUI to be able to tune light properties:
 
 **File: src/main.zig**

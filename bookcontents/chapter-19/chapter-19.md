@@ -671,13 +671,13 @@ void main()
 
     vec3 inPos    = vertex.inPos;
     vec4 worldPos = modelMatrix * vec4(inPos, 1);
-    mat3 mNormal  = transpose(inverse(mat3(modelMatrix)));
+    mat3 model    = mat3(modelMatrix);
 
     outPos         = worldPos;
     outTextCoords  = vertex.inTextCoords;
-    outNormal      = normalize(mNormal * vertex.inNormal);
-    outTangent     = normalize(mNormal * vertex.inTangent);
-    outBitangent   = normalize(mNormal * vertex.inBitangent);
+    outNormal      = normalize(transpose(inverse(model)) * vertex.inNormal);
+    outTangent     = normalize(model * vertex.inTangent);
+    outBitangent   = normalize(model * vertex.inBitangent);
     outMaterialIdx = instanceData.materialIdx;
 
     gl_Position    = camUniform.projMatrix * camUniform.viewMatrix * worldPos;

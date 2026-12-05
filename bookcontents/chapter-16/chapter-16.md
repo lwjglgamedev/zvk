@@ -1246,7 +1246,7 @@ void main() {
     float ambientLightIntensity = sceneInfo.ambientLight.a;
 
     float ao = pbr.r;
-    float roughness = pbr.g;
+    float roughness = clamp(pbr.g, 0.04, 1.0);
     float metallic  = pbr.b;
 
     vec3 N = normalize(normal);

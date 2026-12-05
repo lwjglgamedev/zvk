@@ -25,10 +25,10 @@ void main()
 {
     vec4 worldPos = push_constants.modelMatrix * vec4(inPos, 1);
     gl_Position   = camUniform.projMatrix * camUniform.viewMatrix * worldPos;
-    mat3 mNormal  = transpose(inverse(mat3(push_constants.modelMatrix)));
+    mat3 model = mat3(push_constants.modelMatrix);
     outPos        = worldPos;
     outTextCoords = inTextCoords;
-    outNormal     = normalize(mNormal * inNormal);
-    outTangent    = normalize(mNormal * inTangent);
-    outBitangent  = normalize(mNormal * inBitangent);    
+    outNormal     = normalize(transpose(inverse(model)) * inNormal);
+    outTangent    = normalize(model * inTangent);
+    outBitangent  = normalize(model * inBitangent);    
 }
