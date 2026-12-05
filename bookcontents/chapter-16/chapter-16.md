@@ -228,7 +228,7 @@ pub fn updateCascadeShadows(
 In the previous code, we transform `frustumCorners` to be adapted to the world coordinates for this specific cascade split. We
 interpolate frustum corners between lastSplitDist and splitDist to get the cascade's bounding box slice. After that, we calculate the
 coordinates of the center of that split (still working in world coordinates), and the radius of a bounding sphere that encloses that split.
-The radius is rounded up to a power-of-16 to reduce shadow flickering:
+The radius is rounded up to a multiple of 1/16 to reduce shadow flickering:
 
 **File: src/eng/renderShadow.zig**
 ```zig
@@ -1021,8 +1021,8 @@ struct Material {
     uint normalMapIdx;
     uint hasRoughMap;
     uint roughMapIdx;
-    float roughnessFactor;
     float metallicFactor;
+    float roughnessFactor;
 };
 
 layout (set = 1, binding = 0) readonly buffer MaterialUniform {
@@ -1058,11 +1058,11 @@ void main()
 
 As you can see, we use the texture coordinates to check the level of transparency of the fragment and discard the ones below `0.5`. By
 doing so, we will control that transparent fragments will not cast any shadow. Keep in mind that if you do not need to support transparent
-elements. In the shader, we dump the depth and depth squared values as a result. We adjust depth squared a little bit to avoid light
-bleeding effects. These effects may occur if the attachment is blurred or down sampled. Light bleeding occurs when Chebyshev’s inequality,
-used in the light phase, overestimates the visibility probability due to incorrect variance from filtering. If we add a term proportional
-to the local depth variation, we compensate interpolation errors. The `dFdx`  function calculates how much the depth changes horizontally
-(dx) or vertically (dy). You can check all the details behind VSM in this
+elements you can eliminat this check. In the shader, we dump the depth and depth squared values as a result. We adjust depth squared a
+little bit to avoid light bleeding effects. These effects may occur if the attachment is blurred or down sampled. Light bleeding occurs 
+when Chebyshev’s inequality, used in the light phase, overestimates the visibility probability due to incorrect variance from filtering. I
+we add a term proportional to the local depth variation, we compensate interpolation errors. The `dFdx`  function calculates how much the
+depth changes horizontally (dx) or vertically (dy). You can check all the details behind VSM in this
 [article](https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-8-summed-area-variance-shadow-maps).
 
 We have modified the Attachment `struct` to be able to set up the image layers:
@@ -1731,7 +1731,7 @@ pub const VkDevice = struct {
 };
 ```
 
-We will modify `VkPipelineCreateInfo` and `VkPipelineCreateInfo` structs so we can create pipelines which can support multi view:
+We will modify `VkPipelineCreateInfo` and `VkPipeline` structs so we can create pipelines which can support multi view:
 
 **File: src/eng/vk/vkPipeline.zig**
 ```zig
