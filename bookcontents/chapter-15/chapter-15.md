@@ -212,41 +212,6 @@ pub fn main(init: std.process.Init) !void {
 
 ## Data loading changes
 
-We need to update the `MaterialData` (`modelData.zig`) struct to be able to include the new data:
-
-**File: src/eng/modelData.zig**
-```zig
-pub const MaterialData = struct {
-    ...
-    normalMapPath: []const u8,
-    metalRoughMapPath: []const u8,
-    roughFactor: f32,
-    metallicFactor: f32,
-};
-```
-
-And also modify the `loadMaterials` function:
-
-**File: src/eng/modelData.zig**
-```zig
-pub fn loadMaterials(allocator: std.mem.Allocator, io:std.Io, path: []const u8) !std.ArrayList(MaterialData) {
-    ...
-    for (parsed.value.items) |materialData| {
-        const ownedMaterialData = MaterialData{
-            .color = materialData.color,
-            .id = try allocator.dupe(u8, materialData.id),
-            .texturePath = try allocator.dupe(u8, materialData.texturePath),
-            .normalMapPath = try allocator.dupe(u8, materialData.normalMapPath),
-            .metalRoughMapPath = try allocator.dupe(u8, materialData.metalRoughMapPath),
-            .roughFactor = materialData.roughFactor,
-            .metallicFactor = materialData.metallicFactor,
-        };
-        ...
-    }
-    ...
-}
-```
-
 We need to modify the structure used while rendering the scene to be able to include the normals, tangents and bitangents new input
 attributes so they can be accessed in shaders:
 
@@ -406,7 +371,7 @@ pub const TextureCache = struct {
 ## Lights
 
 In order to apply lighting we need to add support for lights. Therefore, the first thing we should do is create new struct named `Light`
-(defined in the `src/eng/scne.zig` file) which models a light:
+(defined in the `src/eng/scene.zig` file) which models a light:
 
 **File: src/eng/scene.zig**
 ```zig

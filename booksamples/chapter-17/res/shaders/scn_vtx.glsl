@@ -30,5 +30,5 @@ void main()
     outTextCoords = inTextCoords;
     outNormal     = normalize(transpose(inverse(model)) * inNormal);
     outTangent    = normalize(model * inTangent);
-    outBitangent  = normalize(model * inBitangent);    
+    outBitangent  = normalize(model * inBitangent);
 }
