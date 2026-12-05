@@ -3,7 +3,8 @@
 In this chapter, we will add shadows to the scene applying Cascaded Shadow Maps (CSM). This chapter applies the techniques shown by Sascha
 Willems in his Vulkan examples. Specifically, it uses part of the source code for the examples related to
 [cascaded shadow mapping](https://github.com/SaschaWillems/Vulkan/blob/master/examples/shadowmappingcascade). I cannot stress enough how
-good the examples are provided by Sascha Willems, you should carefully have a look at them. On top of that code, we will implement some changes
+good the examples are provided by Sascha Willems, you should carefully have a look at them. On top of that code, we will implement some
+changes
 to improve shadow quality and render them in a more efficient way.
 
 You can find the complete source code for this chapter [here](../../booksamples/chapter-16).
@@ -18,15 +19,15 @@ think about directional light as a source which casts parallel rays from infinit
 
 ![Light projection](rc16-light-projection.svg)
 
-The problem with shadow depth maps is its resolution, we need to cover a wide area, and in order to get high quality visuals we would need
-huge images to store that information. One possible solution for that are cascade shadow maps. It is based on the fact that, shadows of
+The problem with shadow depth maps is their resolution, we need to cover a wide area, and in order to get high quality visuals we would need
+huge images to store that information. One possible solution for that is cascade shadow maps. It is based on the fact that, shadows of
 objects that are closer to the camera need to have a higher quality than shadows for distant objects. The approach that Cascaded Shadow
 Maps (CSMs) use is to divide the view frustum into several splits. Splits closer to the camera cover a smaller amount of space whilst
 distant regions cover much wider regions. CSMs use one depth map per split. For each of these splits, the depth map is rendered, adjusting
 the light view and projection matrices to cover each split.
 
-Specifically, we will use the Variance Shadow Mapping (VSM) technique to generate and calculate shadows. In Sascha Willems example referred
-previously, only depth values were computed the depth for the different shadow map cascades. This caused several artifacts which were
+Specifically, we will use the Variance Shadow Mapping (VSM) technique to generate and calculate shadows. In the Sascha Willems example
+referred to previously, only the depth values for the different shadow map cascades were computed. This caused several artifacts which were
 difficult to mitigate, such as shadow acne and peter panning. Instead of just storing the depth values we will also store the depth squared.
 By doing so, and by calculating in a different way if a fragment is in shadow, we will be able to get more quality in the shadows.
 For any fragment, when computing if it is in shadow or not, we will calculate the mean and the variance. We will use Chebyshev's inequality
@@ -34,8 +35,8 @@ to estimate the probability that the fragment is in shadow. We will be able to b
 
 ## Rendering the depth map
 
-We will start by creating a new file, named `renderShadow.zig` under the `src/eng` folder, that will hold all the code related to calculate and
-render the shadow maps (Remember to add a line in the `src/eng/mod.zig` file: `pub const rsha = @import("renderShadow.zig");`). We find
+We will start by creating a new file, named `renderShadow.zig` under the `src/eng` folder, that will hold all the code related to calculate
+and render the shadow maps (Remember to add a line in the `src/eng/mod.zig` file: `pub const rsha = @import("renderShadow.zig");`). We find
 first a struct named `CascadeData` which will store the projection view matrix (from light perspective) for a specific cascade shadow split
 (`projViewMatrix` attribute) and the far plane distance for its ortho-projection matrix (`splitDistance` attribute):
 
@@ -149,7 +150,7 @@ schema is that it covers less range for near view splits, achieving a higher res
 get more detail where it matters, in objects closer to the camera. You can check the
 [NVIDIA article](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch10.html) for the math details. The `cascadeSplits` array will have
 a set of values in the range [0, 1] which we will use later on to perform the required calculations to get the split distances and the
-projection matrices for each cascade. The code continue like this:
+projection matrices for each cascade. The code continues like this:
 
 **File: src/eng/renderShadow.zig**
 ```zig
@@ -381,9 +382,10 @@ fn orthoVulkan(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32
 }
 ```
 
-We first position the shadow camera along the light direction. We will use this to calculate the light view matrix with the `up` vector using
-the `lookAtRh` function. We need to check a special case when building this vector. The lookAtRh function computes the camera's orientation
-using: right = up × forward. If lightDir is parallel or anti-parallel to up, the cross product up × lightDir will be a zero vector and the camera's right vector will be `(0,0,0)`. This will break the matrix. This happens when the light is directly overhead
+We first position the shadow camera along the light direction. We will use this to calculate the light view matrix with the `up` vector
+using the `lookAtRh` function. We need to check a special case when building this vector. The lookAtRh function computes the camera's
+orientation using: `right = up × forward`. If `lightDir` is parallel or anti-parallel to up, the cross product `up × lightDir` will be a
+zero vector and the camera's right vector will be `(0,0,0)`. This will break the matrix. This happens when the light is directly overhead
 (`lightDir` = `(0,-1,0)` and `up` = `(0,1,0)`). When this happens we just switch to an alternate up vector (`UP_ALT`, `(0,0,1)`) to ensure
 the cross product produces valid orthogonal axes.
 
@@ -558,10 +560,10 @@ pub const RenderShadow = struct {
 
 The code structure is quite similar to other ones we defined before, so we will just comment the relevant changes. We will use two
 attachments in this case:
-- One attachment for depth testing, as in the `RenderScn` struct. This attachment has `vulkan.Format.d32_sfloat` `VK_FORMAT_R32G32_SFLOAT`
+- One attachment for depth testing, as in the `RenderScn` struct. This attachment has `vulkan.Format.d32_sfloat` (`VK_FORMAT_D32_SFLOAT`)
 and we will not need to store its contents after we have finished the shadow render stage.
 - One attachment that will store depth and depth squared values. This attachment will be used in lighting phase to calculate
-if fragments are in shadow. We will handle this as a color attachment using the same format as the previous attachment. We will 
+if fragments are in shadow. We will handle this as a color attachment using the `vulkan.Format.r32g32_sfloat` (`VK_FORMAT_R32G32_SFLOAT`) format. We will 
 refer to this attachment as VSM attachment.
 
 You may have noticed that we have new arguments in the `VkPipelineCreateInfo` struct: `viewMask`. We will be rendering to multiple views.
@@ -1003,7 +1005,7 @@ The fragment shader, `shadow_frg.glsl`, is defined like this:
 ```glsl
 #version 450
 
-// Keep in sync manually with Java code
+// Keep in sync manually with Zig code
 const int MAX_TEXTURES = 100;
 
 layout (location = 0) in vec2 inTextCoords;
@@ -1116,7 +1118,7 @@ Description of the constants:
 calculations applied. This value corresponds to the `zFarShadow` config parameter and is passed as a specialization constant so it is
 baked into the pipeline at creation time.
 
-We will need also to pass cascade shadows information as long as the view matrix to perform how shadows affect final fragment color:
+We will need also to pass cascade shadows information as well as the view matrix to perform how shadows affect final fragment color:
 
 **File: res/shaders/light_frg.glsl**
 ```glsl
@@ -1224,7 +1226,7 @@ and later on when sampling, the sampled depth might be slightly larger than the 
 performing depth comparisons we may see noise patch pattern).
     - We sample other fragments using a sampling disk. Sampling is
 scaled with distance, the larger the distance, the larger is the scale. Basically we expand the sample disk with distance (to compensate for
- loss of precision when using larger distances). Sampling employs `16`locations around current UV coordinate.
+ loss of precision when using larger distances). Sampling employs `16` locations around current UV coordinate.
     - Each sample reads two values: depth, and depth squared.
     - We use chebyshevUpperBound to compute visibility for each sample. VSM does not store depths, it stores probability distributions,
     we use that inequality to check if a sample is visible or not, generating softer shadows. Basically, if we do not use this approach
