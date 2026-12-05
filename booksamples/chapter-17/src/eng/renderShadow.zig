@@ -99,11 +99,12 @@ pub fn updateCascadeShadows(
             );
         }
 
+        const toCamera = clipRange / (projData.far - nearClip);
         for (0..4) |j| {
             const dist = frustumCorners[j + 4] - frustumCorners[j];
-            const split1: @Vector(4, f32) = @splat(splitDist);
+            const split1: @Vector(4, f32) = @splat(splitDist * toCamera);
             frustumCorners[j + 4] = frustumCorners[j] + dist * split1;
-            const split2: @Vector(4, f32) = @splat(lastSplitDist);
+            const split2: @Vector(4, f32) = @splat(lastSplitDist * toCamera);
             frustumCorners[j] = frustumCorners[j] + dist * split2;
         }
 
@@ -148,7 +149,7 @@ pub fn updateCascadeShadows(
 
         // Stabilize shadow
         var shadowOrigin = zm.f32x4(0, 0, 0, 1);
-        shadowOrigin = zm.mul(shadowOrigin, zm.mul(lightOrtho, lightView));
+        shadowOrigin = zm.mul(shadowOrigin, zm.mul(lightView, lightOrtho));
         const scale = shadowMapSize / 2.0;
         shadowOrigin = zm.f32x4(shadowOrigin[0] * scale, shadowOrigin[1] * scale, shadowOrigin[2] * scale, shadowOrigin[3]);
 

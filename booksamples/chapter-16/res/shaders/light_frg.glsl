@@ -98,7 +98,7 @@ float calcVisibility(vec4 worldPosition, uint cascadeIndex, vec3 normal) {
         float scale = 1.0 + depth * 0.5;
         
         for (int i = 0; i < PCF_SAMPLES; i++) {
-            vec2 offset = poissonDisk[i] * scale / 4096.0;
+            vec2 offset = poissonDisk[i] * scale / float(textureSize(shadowSampler, 0).x);
             vec2 sampleUv = uv + offset;
             vec2 moments = texture(shadowSampler, vec3(sampleUv, cascadeIndex)).rg;
             shadow += chebyshevUpperBound(moments, depthWithBias);
@@ -222,11 +222,11 @@ void main() {
     for (uint i = 0; i < SHADOW_MAP_CASCADE_COUNT - 1; ++i) {
         if (viewPos.z < shadows.cascadeshadows[i].splitDistance) {
             cascadeIndex = i + 1;
-            if (i > 0) {
-                blendFactor = clamp((viewPos.z - shadows.cascadeshadows[i].splitDistance) / 
-                                   (shadows.cascadeshadows[i - 1].splitDistance - shadows.cascadeshadows[i].splitDistance), 0.0, 1.0);
-            }
         }
+    }
+    if (cascadeIndex > 0) {
+        float boundary = shadows.cascadeshadows[cascadeIndex - 1].splitDistance;
+        blendFactor = 1.0 - clamp((boundary - viewPos.z) / CASCADE_BLEND_WIDTH, 0.0, 1.0);
     }
     
     shadow = calcVisibility(vec4(worldPos, 1), cascadeIndex, N);
