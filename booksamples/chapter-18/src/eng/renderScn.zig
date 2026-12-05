@@ -238,6 +238,7 @@ pub const RenderScn = struct {
         const extent = vkCtx.vkSwapChain.extent;
         const flags = vulkan.ImageUsageFlags{
             .depth_stencil_attachment = true,
+            .sampled = true,
         };
         return try eng.rend.Attachment.create(
             vkCtx,
@@ -313,7 +314,7 @@ pub const RenderScn = struct {
 
         const depthAttInfo = vulkan.RenderingAttachmentInfo{
             .image_view = self.depthAttachment.vkImageView.view,
-            .image_layout = vulkan.ImageLayout.depth_stencil_attachment_optimal,
+            .image_layout = vulkan.ImageLayout.depth_attachment_optimal,
             .load_op = vulkan.AttachmentLoadOp.clear,
             .store_op = vulkan.AttachmentStoreOp.dont_care,
             .clear_value = vulkan.ClearValue{ .depth_stencil = .{ .depth = 1.0, .stencil = 0.0 } },
@@ -432,7 +433,7 @@ pub const RenderScn = struct {
             const barrier =
                 vulkan.ImageMemoryBarrier2{
                     .old_layout = vulkan.ImageLayout.color_attachment_optimal,
-                    .new_layout = vulkan.ImageLayout.read_only_optimal,
+                    .new_layout = vulkan.ImageLayout.shader_read_only_optimal,
                     .src_stage_mask = .{ .color_attachment_output = true },
                     .dst_stage_mask = .{ .fragment_shader = true },
                     .src_access_mask = .{ .color_attachment_write = true },

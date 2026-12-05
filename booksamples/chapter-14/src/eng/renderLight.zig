@@ -4,7 +4,7 @@ const std = @import("std");
 const vk = @import("vk");
 const vulkan = @import("vulkan");
 
-pub const COLOR_ATTACHMENT_FORMAT = vulkan.Format.r32g32b32a32_sfloat;
+pub const COLOR_ATTACHMENT_FORMAT = vulkan.Format.r16g16b16a16_sfloat;
 const DESC_ID_LIGHT_TEXT_SAMPLER = "RENDER_LIGHT_DESC_ID_TEXT";
 
 const EmptyVtxBuffDesc = struct {
@@ -63,8 +63,8 @@ pub const RenderLight = struct {
 
         // Textures
         const samplerInfo = vk.text.VkTextSamplerInfo{
-            .addressMode = vulkan.SamplerAddressMode.repeat,
-            .anisotropy = true,
+            .addressMode = vulkan.SamplerAddressMode.clamp_to_edge,
+            .anisotropy = false,
             .borderColor = vulkan.BorderColor.float_opaque_black,
         };
         const textSampler = try vk.text.VkTextSampler.create(vkCtx, samplerInfo);
@@ -106,7 +106,7 @@ pub const RenderLight = struct {
             .colorFormats = colorFormats[0..],
             .descSetLayouts = descSetLayouts[0..],
             .modulesInfo = &modulesInfo,
-            .useBlend = true,
+            .useBlend = false,
             .pushConstants = null,
             .vtxBuffDesc = .{
                 .attribute_description = @constCast(&EmptyVtxBuffDesc.attribute_description)[0..],

@@ -14,7 +14,7 @@ Up to now the way that we are rendering a 3D scene is called forward rendering. 
 lights and usually consists of two phases. In the first phase data that is required for shading computation is generated (depth values,
 albedo colors, material properties, etc.). In the second phase, taking all that information as inputs lighting is applied to each fragment. 
 
-Hence, with deferred shading we perform two rendering phases. The first one, is the geometry pass, where we render the scene to several
+Hence, with deferred shading we perform two rendering phases. The first one is the geometry pass, where we render the scene to several
 attachments that will contain the following information:
 
 - The diffuse colors for each position. We call this the 'albedo'.
@@ -26,8 +26,8 @@ All that information is stored in attachments, as the depth attachment used in p
 
 The second step is called the lighting phase. This phase takes a shape that fills the whole screen and generates the final color
 information, using lighting, for each fragment using as inputs the attachment outputs generated in the previous phase. When performing the
-lighting phase, the depth test in the geometry phase will have already removed all the scene data that is not to be seen. Hence, the number of
-operations to be done are restricted to what will be displayed on the screen.
+lighting phase, the depth test in the geometry phase will have already removed all the scene data that is not to be seen. Hence, the number
+of operations to be done are restricted to what will be displayed on the screen.
 
 ## Pipeline modifications
 
@@ -92,7 +92,7 @@ pub const VkPipeline = struct {
 ## Scene render modifications
 
 The next step is to modify the `RenderScn` struct to also be able to use several attachments as color output. In previous chapters,
-`RenderScn` used, a color output attachment that was managed in the `Render` struct, now, we will move that code to the `RenderScn` struct
+`RenderScn` used a color output attachment that was managed in the `Render` struct, now, we will move that code to the `RenderScn` struct
 and add support for having more than one color output:
 
 **File: src/eng/renderScn.zig**
@@ -153,10 +153,9 @@ pub const RenderScn = struct {
 };
 ```
 
-The struct will store in the `attachments` attribute an array of attachments which will be used as color output. The depth attachment is no
-longer an array, we will not need to have one per frame in flight since we will not have several sets of color output attachments to reduce
-GPU memory usage. We will control the synchronization with barriers to prevent any issue. We may lose some degree of parallelism but
-it is more important to reduce memory usage.
+The struct will store in the `attachments` attribute an array of attachments which will be used as color output. We keep a single set of
+attachments, shared by all frames in flight, to reduce GPU memory usage. We will control the synchronization with barriers to prevent any
+issue. We may lose some degree of parallelism but it is more important to reduce memory usage.
 
 The `createColorAttachment` function is quite similar to the one used to create depth attachments, we just need to set the proper color
 format and usage flags:
@@ -193,9 +192,9 @@ pub const RenderScn = struct {
 };
 ```
 
-By now, we will use just one color attachment but the code is ready to add more attachments. In next chapters we will see that we will need
-more than color (albedo) and depth attachment but one also for normals, etc. The `createDepthAttachments` function has been renamed to
-`createDepthAttachment` since it will return just one depth attachment:
+For now, we will use just one color attachment but the code is ready to add more attachments. In the next chapters we will see that we will
+need more than color (albedo) and depth attachments, but also one for normals, etc. The `createDepthAttachments` function has been renamed
+to `createDepthAttachment` since it will return just one depth attachment:
 
 **File: src/eng/renderScn.zig**
 
@@ -206,6 +205,7 @@ pub const RenderScn = struct {
         const extent = vkCtx.vkSwapChain.extent;
         const flags = vulkan.ImageUsageFlags{
             .depth_stencil_attachment = true,
+            .sampled = true,
         };
         return try eng.rend.Attachment.create(
             vkCtx,
@@ -255,7 +255,7 @@ pub const RenderScn = struct {
 
         const depthAttInfo = vulkan.RenderingAttachmentInfo{
             .image_view = self.depthAttachment.vkImageView.view,
-            .image_layout = vulkan.ImageLayout.depth_stencil_attachment_optimal,
+            .image_layout = vulkan.ImageLayout.depth_attachment_optimal,
             .load_op = vulkan.AttachmentLoadOp.clear,
             .store_op = vulkan.AttachmentStoreOp.dont_care,
             .clear_value = vulkan.ClearValue{ .depth_stencil = .{ .depth = 1.0, .stencil = 0.0 } },
@@ -283,10 +283,10 @@ pub const RenderScn = struct {
 };
 ```
 
-We first call a function named `renderInit` which will be similar to the used in the `render` function of the `Render` struct. It will
+We first call a function named `renderInit` which will be similar to the one used in the `render` function of the `Render` struct. It will
 set up image barriers to perform the image transition layouts and synchronization. The `RenderingAttachmentInfo` for color output will now
-be an array sized to the number of attachments. After we have finished to record drawing commands, we will call the `renderFinish` which,
-again, performs a new image transition layout. We have moved also the barriers associated to the depth attachment to the `renderInit`
+be an array sized to the number of attachments. After we have finished recording drawing commands, we will call the `renderFinish` which,
+again, performs a new image transition layout. We have also moved the barriers associated with the depth attachment to the `renderInit`
 function, which is defined like this:
 
 **File: src/eng/renderScn.zig**
@@ -368,7 +368,7 @@ pub const RenderScn = struct {
             const barrier =
                 vulkan.ImageMemoryBarrier2{
                     .old_layout = vulkan.ImageLayout.color_attachment_optimal,
-                    .new_layout = vulkan.ImageLayout.read_only_optimal,
+                    .new_layout = vulkan.ImageLayout.shader_read_only_optimal,
                     .src_stage_mask = .{ .color_attachment_output = true },
                     .dst_stage_mask = .{ .fragment_shader = true },
                     .src_access_mask = .{ .color_attachment_write = true },
@@ -396,8 +396,8 @@ pub const RenderScn = struct {
 };
 ```
 
-We just transition the color output images to `read_only_optimal` layout when all the previous commands have gone through color output
-stage. We need also to update the `resize` function due to the changes in the attachments:
+We just transition the color output images to `shader_read_only_optimal` layout when all the previous commands have gone through the color
+output stage. We also need to update the `resize` function due to the changes in the attachments:
 
 **File: src/eng/renderScn.zig**
 
@@ -431,7 +431,7 @@ pub const RenderScn = struct {
 };
 ```
 
-The vertex shader, does not need to be changed, however the fragment shader (`scn_frg.glsl`) is slightly modified:
+The vertex shader does not need to be changed, however the fragment shader (`scn_frg.glsl`) is slightly modified:
 
 **File: res/shaders/scn_frg.glsl**
 
@@ -472,7 +472,7 @@ void main()
 }
 ```
 
-The fragment shader is almost identical, we have changed the output attachment name by `outAlbedo`.
+The fragment shader is almost identical, we have changed the output attachment name to `outAlbedo`.
 
 ## Light render
 
@@ -489,7 +489,7 @@ const std = @import("std");
 const vk = @import("vk");
 const vulkan = @import("vulkan");
 
-pub const COLOR_ATTACHMENT_FORMAT = vulkan.Format.r32g32b32a32_sfloat;
+pub const COLOR_ATTACHMENT_FORMAT = vulkan.Format.r16g16b16a16_sfloat;
 const DESC_ID_LIGHT_TEXT_SAMPLER = "RENDER_LIGHT_DESC_ID_TEXT";
 
 const EmptyVtxBuffDesc = struct {
@@ -541,8 +541,8 @@ pub const RenderLight = struct {
 
         // Textures
         const samplerInfo = vk.text.VkTextSamplerInfo{
-            .addressMode = vulkan.SamplerAddressMode.repeat,
-            .anisotropy = true,
+            .addressMode = vulkan.SamplerAddressMode.clamp_to_edge,
+            .anisotropy = false,
             .borderColor = vulkan.BorderColor.float_opaque_black,
         };
         const textSampler = try vk.text.VkTextSampler.create(vkCtx, samplerInfo);
@@ -584,7 +584,7 @@ pub const RenderLight = struct {
             .colorFormats = colorFormats[0..],
             .descSetLayouts = descSetLayouts[0..],
             .modulesInfo = &modulesInfo,
-            .useBlend = true,
+            .useBlend = false,
             .pushConstants = null,
             .vtxBuffDesc = .{
                 .attribute_description = @constCast(&EmptyVtxBuffDesc.attribute_description)[0..],
@@ -604,11 +604,11 @@ pub const RenderLight = struct {
 };
 ```
 
-The `create` function is similar to the one used in `RenderPost` struct. We will be rendering to an image just dumping color. We will use a
-quad to cover the whole clip area and sample from the output attachments used while rendering the scene. This is why we create as many
-descriptor set layouts as attachments we will have. We are using the `setImages` function to link the output attachments used in the
-geometry render phase (which will be inputs in this phase), to the descriptor set we will used for sampling. We will see the implementation
-later on.
+The `create` function is similar to the one used in the `RenderPost` struct. We will be rendering to an image just dumping color. We will
+use a fullscreen triangle to cover the whole clip area and sample from the output attachments used while rendering the scene. This is why we
+create one descriptor set layout with one binding per input attachment, including depth. We are using the `setImages` function to link the
+output attachments used in the geometry render phase (which will be inputs in this phase), to the descriptor set we will use for sampling.
+We will see the implementation later on.
 
 The `cleanup` function is defined like this:
 
@@ -653,7 +653,7 @@ pub const RenderLight = struct {
 };
 ```
 
-The `render` function is quite similar to the one used in the `PostRender` struct:
+The `render` function is quite similar to the one used in the `RenderPost` struct:
 
 **File: src/eng/renderLight.zig**
 
@@ -732,9 +732,9 @@ device.cmdBindDescriptorSets(
 ```
 
 We will set the barriers associated to the output attachments used while rendering the scene in the `renderInit` function. After that we
-just set up the view port and the scissor and just draw a quad as in the post processing stage. We bind the descriptor sets linked to the 
-output attachments used in the geometry phase so we can sample them. As you can see it is quite similar to what we did in the post
-processing phase. In the `renderInit` function we need to transition the layout of the image used as an output to the
+just set up the viewport and the scissor and just draw a fullscreen triangle as in the post processing stage. We bind the descriptor sets
+linked to the output attachments used in the geometry phase so we can sample them. As you can see it is quite similar to what we did in the
+post processing phase. In the `renderInit` function we need to transition the layout of the image used as an output to the
 `color_attachment_optimal` layout once the previous commands have finished.
 
 **File: src/eng/renderLight.zig**
@@ -775,7 +775,7 @@ pub const RenderLight = struct {
 };
 ```
 
-The `renderFinish` function just transitions the output attachment to the `shader_read_only_optimal` layout so it can be sampled in next
+The `renderFinish` function just transitions the output attachment to the `shader_read_only_optimal` layout so it can be sampled in the next
 phases:
 
 **File: src/eng/renderLight.zig**
@@ -843,7 +843,7 @@ pub const RenderLight = struct {
 };
 ```
 
-The `setImages` function of the `VkDescSet` function is defined like this:
+The `setImages` function of the `VkDescSet` struct is defined like this:
 
 **File: src/eng/vk/vkDescs.zig**
 
@@ -908,7 +908,7 @@ void main()
 }
 ```
 
-You can see that it is identical as the one used in the post processing phase. The fragment shader (`light_frg.glsl`) is defined like this:
+You can see that it is identical to the one used in the post processing phase. The fragment shader (`light_frg.glsl`) is defined like this:
 
 **File: res/shaders/light_frg.glsl**
 
@@ -927,8 +927,8 @@ void main() {
 }
 ```
 
-By now we will not apply lighting, we will just return the albedo color associated to the current coordinates sampling the attachment that
-contains albedo information.
+For now we will not apply lighting, we will just return the albedo color associated to the current coordinates by sampling the attachment
+that contains albedo information.
 
 The next step is to update the `Render` struct to use the new `RenderLight` struct:
 
@@ -1089,11 +1089,11 @@ pub fn build(b: *std.Build) void {
 }
 ```
 
-With all these changes, you will get something  like this:
+With all these changes, you will get something like this:
 
 ![Screen Shot](./rc14-screen-shot.png)
 
-Do not despair, it is exactly the same result as in the previous chapter, you will see in next chapter how we will dramatically improve
+Do not despair, it is exactly the same result as in the previous chapter, you will see in the next chapter how we will dramatically improve
 the visuals. In this chapter we have just set the basis for deferred rendering.
 
 [Back to Table of Contents](../README.md)
