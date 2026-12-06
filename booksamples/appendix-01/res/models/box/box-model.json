@@ -1,0 +1,26 @@
+{
+  "id": "box-model",
+  "meshes": {
+    "items": [
+      {
+        "id": "mesh-0",
+        "materialId": "box-model-mat-0",
+        "idxOffset": 0,
+        "idxSize": 5472,
+        "vtxOffset": 0,
+        "vtxSize": 47488
+      }
+    ],
+    "capacity": 3
+  },
+  "idxFilename": "res/models/box/box-model.idx",
+  "vtxFilename": "res/models/box/box-model.vtx",
+  "animations": {
+    "items": [],
+    "capacity": 0
+  },
+  "animMeshes": {
+    "items": [],
+    "capacity": 0
+  }
+}

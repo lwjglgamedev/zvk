@@ -17,44 +17,36 @@ pub const GameCtrl = struct {
     }
 
     pub fn init(self: *GameCtrl, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
-        const sponzaModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/sponza/Sponza.json");
-        const models = try arenaAlloc.alloc(eng.mdata.ModelData, 2);
-        models[0] = sponzaModel;
+        const models = try arenaAlloc.alloc(eng.mdata.ModelData, 4);
+        
+        const playerModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/player/player-model.json");
+        models[0] = playerModel;
+        const floorModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/floor/floor-model.json");
+        models[1] = floorModel;
+        const wallModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/wall/wall-model.json");
+        models[2] = wallModel;
+        const boxModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/box/box-model.json");
+        models[3] = boxModel;
 
-        const sponzaEntity = try eng.ent.Entity.create(engCtx.allocator, ENTITY_ID, sponzaModel.id);
-        errdefer sponzaEntity.cleanup(engCtx.allocator);
-        sponzaEntity.setPos(0.0, 0.0, -4.0);
-        sponzaEntity.scale = 0.01;
-        sponzaEntity.update();
-        try engCtx.scene.addEntity(engCtx.allocator, sponzaEntity);
-
-        const bobModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/bob/boblamp.json");
-        models[1] = bobModel;
-
-        const bobEntity = try eng.ent.Entity.create(engCtx.allocator, BOB_ENTITY_ID, bobModel.id);
+        const bobEntity = try eng.ent.Entity.create(engCtx.allocator, BOB_ENTITY_ID, playerModel.id);
         errdefer bobEntity.cleanup(engCtx.allocator);
         self.bobEntity = bobEntity;
-        const maxFrames = bobModel.animations.items[0].frames.len;
-        bobEntity.setPos(0.0, 0.0, 0.0);
+        const maxFrames = playerModel.animations.items[0].frames.len;
+        bobEntity.setPos(0.0, 0.0, -5.0);
         bobEntity.setAnimation(0, maxFrames, true);
-        bobEntity.setPos(6.0, 0.0, -4.0);
-        bobEntity.scale = 0.05;
-        const standUp = zm.quatFromAxisAngle(zm.Vec{ 1.0, 0.0, 0.0, 0.0 }, std.math.degreesToRadians(90.0));
-        const faceCamera = zm.quatFromAxisAngle(zm.Vec{ 0.0, 1.0, 0.0, 0.0 }, std.math.degreesToRadians(-90.0));
-        bobEntity.rotation = zm.qmul(standUp, faceCamera);
         bobEntity.update();
         try engCtx.scene.addEntity(engCtx.allocator, bobEntity);
 
         var materials = try std.ArrayList(eng.mdata.MaterialData).initCapacity(arenaAlloc, 1);
-        const sponzaMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/sponza/Sponza-mat.json");
-        try materials.appendSlice(arenaAlloc, sponzaMaterials.items);
-
-        const bobMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/bob/boblamp-mat.json");
-        try materials.appendSlice(arenaAlloc, bobMaterials.items);
-
-        var viewData = &engCtx.scene.camera.viewData;
-        viewData.pos = zm.Vec{ 0.0, 3.0, -4.0, 0.0 };
-        viewData.addRotation(std.math.degreesToRadians(0), std.math.degreesToRadians(90));
+ 
+        const playerMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/player/player-model-mat.json");
+        try materials.appendSlice(arenaAlloc, playerMaterials.items);
+        const floorMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/floor/floor-model-mat.json");
+        try materials.appendSlice(arenaAlloc, floorMaterials.items);
+        const wallMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/wall/wall-model-mat.json");
+        try materials.appendSlice(arenaAlloc, wallMaterials.items);
+        const boxMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/box/box-model-mat.json");
+        try materials.appendSlice(arenaAlloc, boxMaterials.items);
 
         engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.6 };
 

@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "id": "wall-model-mat-0",
+      "texturePath": "res/models/wall/wall.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "normalMapPath": "",
+      "metalRoughMapPath": "",
+      "roughFactor": 0.5,
+      "metallicFactor": 0
+    },
+    {
+      "id": "wall-model-mat-1",
+      "texturePath": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "normalMapPath": "",
+      "metalRoughMapPath": "",
+      "roughFactor": 1,
+      "metallicFactor": 1
+    }
+  ],
+  "capacity": 2
+}

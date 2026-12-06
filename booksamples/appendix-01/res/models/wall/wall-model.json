@@ -1,0 +1,26 @@
+{
+  "id": "wall-model",
+  "meshes": {
+    "items": [
+      {
+        "id": "mesh-0",
+        "materialId": "wall-model-mat-0",
+        "idxOffset": 0,
+        "idxSize": 528,
+        "vtxOffset": 0,
+        "vtxSize": 4032
+      }
+    ],
+    "capacity": 3
+  },
+  "idxFilename": "res/models/wall/wall-model.idx",
+  "vtxFilename": "res/models/wall/wall-model.vtx",
+  "animations": {
+    "items": [],
+    "capacity": 0
+  },
+  "animMeshes": {
+    "items": [],
+    "capacity": 0
+  }
+}

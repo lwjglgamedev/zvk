@@ -1,0 +1,26 @@
+{
+  "id": "floor-model",
+  "meshes": {
+    "items": [
+      {
+        "id": "mesh-0",
+        "materialId": "floor-model-mat-1",
+        "idxOffset": 0,
+        "idxSize": 24,
+        "vtxOffset": 0,
+        "vtxSize": 336
+      }
+    ],
+    "capacity": 3
+  },
+  "idxFilename": "res/models/floor/floor-model.idx",
+  "vtxFilename": "res/models/floor/floor-model.vtx",
+  "animations": {
+    "items": [],
+    "capacity": 0
+  },
+  "animMeshes": {
+    "items": [],
+    "capacity": 0
+  }
+}

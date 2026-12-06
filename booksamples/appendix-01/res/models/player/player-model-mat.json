@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "id": "player-model-mat-0",
+      "texturePath": "res/models/player/Guard_02__diffuse.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "normalMapPath": "res/models/player/Guard_02__normal.png",
+      "metalRoughMapPath": "",
+      "roughFactor": 0.7487671971321106,
+      "metallicFactor": 0.5
+    },
+    {
+      "id": "player-model-mat-1",
+      "texturePath": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "normalMapPath": "",
+      "metalRoughMapPath": "",
+      "roughFactor": 1,
+      "metallicFactor": 1
+    }
+  ],
+  "capacity": 2
+}
