@@ -2,7 +2,7 @@
 
 In this chapter we will use Buffer device address, which will allow us to refer to buffer virtual addresses in shaders instead of using
 descriptor sets. This is very convenient to use a bind-less approach where we will access data as pointers to the associated buffer, and,
-as a bonuis, it will simplify the code. The drawback is that any miss-use in setting the addresses may cause the GPU to crash.
+as a bonus, it will simplify the code. The drawback is that any misuse in setting the addresses may cause the GPU to crash.
 
 You can find the complete source code for this chapter [here](../../booksamples/chapter-18).
 
@@ -35,7 +35,7 @@ pub const VkDevice = struct {
 
 In order to get a device address from a buffer we need to use the `VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT` flag, in the `bufferUsage`
 constructor parameter (`shader_device_address_bit`). We will create a new field in the struct to store the address for buffers created
-wuth that usage flag:
+with that usage flag:
 
 **File: src/eng/vk/vkBuffer.zig**
 ```zig
@@ -74,8 +74,7 @@ pub const VkBuffer = struct {
 };
 ```
 
-
-We have defined a new function, named `getBufferAddress` which inviokes the `getBufferDeviceAddress` function to get its address.
+We have defined a new function, named `getBufferAddress` which invokes the `getBufferDeviceAddress` function to get its address.
 
 Since we are allocating memory with [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator), we need to enable that
 feature in VMA allocator using the `VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT` flag:
@@ -138,7 +137,7 @@ layout(set = 0, binding = 0) uniform CamUniform {
 ```
 
 You may have noticed that we do not define the structure of vertex input attributes. We will not need that. Vertices information will be
-passed to the shader as a buffer reference (like a pointer). We can define the internal structure if that buffer as a GLS struct, like this:
+passed to the shader as a buffer reference (like a pointer). We can define the internal structure of that buffer as a GLSL struct, like this:
 
 **File: res/shaders/scn_vtx.glsl**
 ```glsl
@@ -195,7 +194,7 @@ void main()
 ```
 
 In the push constants, in addition to the model matrix, we are passing the addresses of the vertices and indices buffers. We can access
-those buffers, and access the  specific index by using the `gl_VertexIndex` built-in variable. This variable will contain the index of the
+those buffers, and access the specific index by using the `gl_VertexIndex` built-in variable. This variable will contain the index of the
 current vertex being processed by the vertex shader. With that value, we can get the specific vertex associated to that index and process
 vertices data as in previous examples.
 
@@ -277,52 +276,6 @@ triggered by calling `vkCmdDraw` instead of calling `vkCmdDrawIndexed`.
 The `setPushConstants` function needs also to be updated to pass the addresses of the buffers as push constants, instead of relying on
 binding them:
 
-
-**File: res/shaders/scn_vtx.glsl**
-```glsl
-...
-layout(push_constant) uniform pc {
-    mat4 modelMatrix;
-    VertexBuffer vertexBuffer;
-    IndexBuffer indexBuffer;
-} push_constants;
-
-void main()
-{
-    uint index = push_constants.indexBuffer.indices[gl_VertexIndex];
-    VertexBuffer vertexData = push_constants.vertexBuffer;
-
-    Vertex vertex = vertexData.vertices[index];
-    vec4 worldPos = push_constants.modelMatrix * vec4(vertex.inPos, 1);
-    gl_Position   = camUniform.projMatrix * camUniform.viewMatrix * worldPos;
-    mat3 model = mat3(push_constants.modelMatrix);
-    outPos        = worldPos;
-    outTextCoords = vertex.inTextCoords;
-    outNormal     = normalize(transpose(inverse(model)) * inNormal);
-    outTangent    = normalize(model * inTangent);
-    outBitangent  = normalize(model * inBitangent);    
-}
-```
-
-In the push constants, in addition to the model matrix, we are passing the addresses of the vertices and indices buffers. We can access
-those buffers, and access the  specific index by using the `gl_VertexIndex` built-in variable. This variable will contain the index of the
-current vertex being processed by the vertex shader. With that value, we can get the specific vertex associated to that index and process
-vertices data as in previous examples.
-
-Since we have modified vertex push constants, we need to update the offset associated to the push constants data used in the fragment
-shader:
-
-**File: res/shaders/scn_vtx.glsl**
-```glsl
-...
-layout(push_constant) uniform pc {
-    layout(offset = 80) uint materialIdx;
-} push_constants;
-...
-```
-
-We will update now the `RenderScn` struct to adapt it to the changes in the shader:
-
 **File: src/eng/renderScn.zig**
 ```zig
 pub const RenderScn = struct {
@@ -364,7 +317,7 @@ Changes in the shadow render stage are quite similar. We need to update the vert
 struct Vertex {
     vec3 inPos;
     vec2 inTextCoords;
-    vec3 inNoral ;
+    vec3 inNormal;
     vec3 inTangent;
     vec3 inBitangent;
 };
@@ -412,7 +365,7 @@ void main()
 ```
 
 Changes are similar to the ones applied in scene vertex shader, we just remove input attributes and use buffer references passed in the
-push constantes. We need also to modify the `RenderShadow` struct in the same way as the `ScnRenderScnRender` one:
+push constants. We need also to modify the `RenderShadow` struct in the same way as the `RenderScn` one:
 
 **File: src/eng/renderShadow.zig**
 ```zig
@@ -479,7 +432,7 @@ pub const RenderShadow = struct {
 
 ## Animation render changes
 
-We will also buffer references in the animation compute shader:
+We will also use buffer references in the animation compute shader:
 
 **File: res/shaders/anim_comp.glsl**
 ```glsl
@@ -584,7 +537,7 @@ We will pass the addresses of the following buffers as push constants:
 
 You may have noticed that we first check if we are accessing indices above the size of the vertices buffer (`srcBuffFloatSize`). This is
 very important when using BDA to prevent crashing the GPU by accessing illegal addresses. The rest of the code is quite similar,
-instead of relying in storage buffers, we access them through their references. 
+instead of relying on storage buffers, we access them through their references. 
 
 All these changes will simplify a lot the `RenderAnim` struct, since we do not need to create descriptor sets for all the potential buffer
 combinations per animated model and animated frames. We will need to create a buffer for push constants and properly set the push constants
