@@ -1026,7 +1026,7 @@ pub const VkCompPipeline = struct {
 
 In the `create` function, we first initialize the `PipelineShaderStageCreateInfo` structure with the compute shader information. In this
 specific case, we receive a single `ShaderModuleInfo` instance (we will use just one compute shader). As in other types of shaders, compute
-shaders can use specialization constants, so we need to add support for them if shader requires them.
+shaders can use specialization constants, so we need to add support for them if the shader requires them.
 
 We need to include the `vkCompPipeline.zig` file in the `src/eng/vk/mod.zig`:
 
@@ -1403,7 +1403,7 @@ Barriers are a way to split command execution into two parts, the first part con
 and the second one what gets executed after the barrier. Memory barriers are submitted, as in the case of image barriers, using the
 `cmdPipelineBarrier2` function. 
 
-The `vkCmdPipelineBarrier` function requires specifying, essentially, two parameters:
+The `cmdPipelineBarrier2` function requires specifying, essentially, two parameters:
 - `srcStageMask`: This refers to the pipeline stage that we are waiting to complete.
 - `dstStageMask`: This refers to the pipeline stage which should not start until all the work affected by the conditions specified for the
 first part of the barrier is completed.
@@ -1452,6 +1452,8 @@ transformation matrices applicable to each joint for a specific frame. Going bac
 ```glsl
 void main()
 {
+    if (gl_GlobalInvocationID.x >= uint(srcVector.data.length() / 14)) return;
+    
     int baseIdxWeightsBuf  = int(gl_GlobalInvocationID.x) * 8;
     vec4 weights = vec4(weightsVector.data[baseIdxWeightsBuf], weightsVector.data[baseIdxWeightsBuf + 1], weightsVector.data[baseIdxWeightsBuf + 2], weightsVector.data[baseIdxWeightsBuf + 3]);
     ivec4 joints = ivec4(weightsVector.data[baseIdxWeightsBuf + 4], weightsVector.data[baseIdxWeightsBuf + 5], weightsVector.data[baseIdxWeightsBuf + 6], weightsVector.data[baseIdxWeightsBuf + 7]);
@@ -1474,7 +1476,7 @@ Now we will examine how the vertex positions are transformed:
 void main()
 {
     ...
-    int baseIdxSrcBuf = int(gl_GlobalInvocationID.x) * 11;
+    int baseIdxSrcBuf = int(gl_GlobalInvocationID.x) * 14;
     vec4 position = vec4(srcVector.data[baseIdxSrcBuf], srcVector.data[baseIdxSrcBuf + 1], srcVector.data[baseIdxSrcBuf + 2], 1);
     position =
     weights.x * jointMatrices.data[joints.x] * position +

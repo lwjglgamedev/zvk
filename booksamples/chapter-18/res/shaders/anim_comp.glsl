@@ -23,7 +23,9 @@ layout(push_constant) uniform Pc {
 
 void main()
 {
-    int baseIdxSrcBuf = int(gl_GlobalInvocationID.x) * 14;
+    if (gl_GlobalInvocationID.x >= uint(srcVector.data.length() / 14)) return;
+
+    int baseIdxWeightsBuf  = int(gl_GlobalInvocationID.x) * 8;
     if ( baseIdxSrcBuf >= pc.srcBuffFloatSize) {
         return;
     }

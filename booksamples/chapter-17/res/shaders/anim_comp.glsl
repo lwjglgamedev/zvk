@@ -20,6 +20,8 @@ layout (local_size_x=32, local_size_y=1, local_size_z=1) in;
 
 void main()
 {
+    if (gl_GlobalInvocationID.x >= uint(srcVector.data.length() / 14)) return;
+
     int baseIdxWeightsBuf  = int(gl_GlobalInvocationID.x) * 8;
     vec4 weights = vec4(weightsVector.data[baseIdxWeightsBuf], weightsVector.data[baseIdxWeightsBuf + 1], weightsVector.data[baseIdxWeightsBuf + 2], weightsVector.data[baseIdxWeightsBuf + 3]);
     ivec4 joints = ivec4(weightsVector.data[baseIdxWeightsBuf + 4], weightsVector.data[baseIdxWeightsBuf + 5], weightsVector.data[baseIdxWeightsBuf + 6], weightsVector.data[baseIdxWeightsBuf + 7]);
