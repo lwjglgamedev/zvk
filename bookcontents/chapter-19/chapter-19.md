@@ -18,7 +18,7 @@ You can find the complete source code for this chapter [here](../../booksamples/
 
 As it has been introduced, we will use a buffer to store indirect drawing commands to render a scene with a single draw call. Basically,
 we will store in a buffer `DrawIndirectCommand` structures, which will contain information that will allow us to refer to the different
-buffers that will hold vertex information, the indices, materials and per instance data (such as model matrices, etc.). The
+buffers that will hold vertex information, the indices, materials and per-instance data (such as model matrices, etc.). The
 `DrawIndirectCommand` is defined by the following fields:
 
 - `vertex_count`: Number of vertices to be drawn.
@@ -44,11 +44,11 @@ by another entity and also has two meshes. We will need to record the following 
 
 ![Meshes](rc19-commands.svg)
 
-With animated models it is not so simple to use instance render, since the entities, even if they share the same model, can be in a different
+With animated models it is not so simple to use instanced rendering, since the entities, even if they share the same model, can be in a different
 animation state and therefore will use specific vertex buffers that will hold the result of the animation.
 
 We will create a buffer that will contain as many entries as entities and will hold the model matrices associated to each entity. In
-addition, in order to properly access the entity and per mesh data, we will create a specific buffer that will have as many entries as the
+addition, in order to properly access the entity and per-mesh data, we will create a specific buffer that will have as many entries as the
 number of entities multiplied by the number of meshes associated to them. Each entry in that buffer will contain:
 
 - The index in the buffer that holds the model matrices associated to the entity.
@@ -458,12 +458,12 @@ pub const GlobalBuffers = struct {
 Let's dissect the function:
 - We first iterate over the models and their associated entities.
 - We get the meshes associated to the model.
-- If the model is animated, we need to create an indirect command for each of the entities and meshes; no instanced render will be used.
+- If the model is animated, we need to create an indirect command for each of the entities and meshes; no instanced rendering will be used.
 This is why we create in this case the command with `instance_count` equal to `1`. We need to properly set the `first_instance` value.
 In this case, for animated entities, for each mesh of the entity we just increase the value by one. Later on, in the shaders we will use the
 built-in variable `gl_InstanceIndex`, which will help us to navigate through the `buffInstanceData` data buffer. For each mesh that we
 process for each entity of an animated model, `gl_InstanceIndex` will be equal to the value set in the `first_instance` field.
-- For non animated models, we will just create one `DrawIndirectCommand` per mesh, setting the `instance_count` to the number of entities
+- For non-animated models, we will just create one `DrawIndirectCommand` per mesh, setting the `instance_count` to the number of entities
 associated to the model. In this case we increment the `first_instance` field by the number of entities. Imagine we are processing `Mesh 1`
 from the examples described above. We will create just one `DrawIndirectCommand` structure, setting the `instance_count` field to `2`
 (since `Entity A` and `Entity B` are associated to the same model). When processing the vertices of `Mesh 1` for `Entity A`, which we
@@ -1048,7 +1048,7 @@ pub const RenderAnim = struct {
 };
 ```
 
-The `Render` struct needs also to be updated to adapt to the changes in the signatures of some of the classes it uses and the need
+The `Render` struct also needs to be updated to adapt to the changes in the signatures of some of the structs it uses and the need
 to instantiate a `GlobalBuffers` instance:
 
 **File: src/eng/render.zig**
@@ -1106,7 +1106,7 @@ pub const Render = struct {
 };
 ```
 
-Finally, since the `addEntity` function now requires an allocator as a parameter we need to update also the `Game` `init` function:
+Finally, since the `addEntity` function now requires an allocator as a parameter we also need to update the `Game` `init` function:
 
 **File: src/main.zig**
 ```zig
@@ -1125,5 +1125,5 @@ const Game = struct {
 
 With all these changes we have BDA plus indirect drawing. If you want to create even more performant code, you could use a single buffer
 to hold vertex buffers for all the meshes of all the models. You will just need to update the offset fields when filling up the indirect
-command buffer. Depending on whether you use indexed render or not that offset would refer to the indices buffer or the vertices one (taking care
+command buffer. Depending on whether you use indexed rendering or not that offset would refer to the indices buffer or the vertices one (taking care
 of adapting indices to the fact that all the vertices are now in a single structure).
