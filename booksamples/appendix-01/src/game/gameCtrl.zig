@@ -1,4 +1,5 @@
 const eng = @import("eng");
+const game = @import("mod.zig");
 const sdl3 = @import("sdl3");
 const std = @import("std");
 const zm = @import("zmath");
@@ -11,14 +12,22 @@ pub const GameCtrl = struct {
 
     lightAngle: f32 = 90.0,
     bobEntity: ?*eng.ent.Entity = null,
+    gameCtx: game.gctx.GameCtx,
+
+    pub fn create(allocator: std.mem.Allocator, io: std.Io) !GameCtrl {
+        const gameCtx = try game.gctx.GameCtx.create(allocator, io);
+        return .{
+            .gameCtx = gameCtx,
+        };
+    }
 
     pub fn cleanup(self: *GameCtrl) void {
-        _ = self;
+        self.gameCtx.cleanup();
     }
 
     pub fn init(self: *GameCtrl, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
         const models = try arenaAlloc.alloc(eng.mdata.ModelData, 4);
-        
+
         const playerModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/player/player-model.json");
         models[0] = playerModel;
         const floorModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/floor/floor-model.json");
@@ -38,7 +47,7 @@ pub const GameCtrl = struct {
         try engCtx.scene.addEntity(engCtx.allocator, bobEntity);
 
         var materials = try std.ArrayList(eng.mdata.MaterialData).initCapacity(arenaAlloc, 1);
- 
+
         const playerMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/player/player-model-mat.json");
         try materials.appendSlice(arenaAlloc, playerMaterials.items);
         const floorMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/floor/floor-model-mat.json");
@@ -47,6 +56,10 @@ pub const GameCtrl = struct {
         try materials.appendSlice(arenaAlloc, wallMaterials.items);
         const boxMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/box/box-model-mat.json");
         try materials.appendSlice(arenaAlloc, boxMaterials.items);
+
+        try engCtx.soundMgr.addSound("sound_select", "res/sounds/confirmation_001.wav");
+        try engCtx.soundMgr.addSound("sound_foot_step", "res/sounds/footstep04.wav");
+        try engCtx.soundMgr.addSound("sound_box_finish", "res/sounds/switch_003.wav");
 
         engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.6 };
 
