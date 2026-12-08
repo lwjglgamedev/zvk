@@ -6,12 +6,17 @@ const zm = @import("zmath");
 const zgui = @import("zgui");
 const zstbi = @import("zstbi");
 
+pub const BOX_MODEL_ID = "box-model";
+pub const FLOOR_MODEL_ID = "floor-model";
+pub const PLAYER_MODEL_ID = "player-model";
+pub const WALL_MODEL_ID = "wall-model";
+
 pub const GameCtrl = struct {
     const ENTITY_ID: []const u8 = "SponzaEntity";
     const BOB_ENTITY_ID: []const u8 = "BobEntity";
 
     lightAngle: f32 = 90.0,
-    bobEntity: ?*eng.ent.Entity = null,
+
     gameCtx: game.gctx.GameCtx,
 
     pub fn create(allocator: std.mem.Allocator, io: std.Io) !GameCtrl {
@@ -37,15 +42,6 @@ pub const GameCtrl = struct {
         const boxModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/box/box-model.json");
         models[3] = boxModel;
 
-        const bobEntity = try eng.ent.Entity.create(engCtx.allocator, BOB_ENTITY_ID, playerModel.id);
-        errdefer bobEntity.cleanup(engCtx.allocator);
-        self.bobEntity = bobEntity;
-        const maxFrames = playerModel.animations.items[0].frames.len;
-        bobEntity.setPos(0.0, 0.0, -5.0);
-        bobEntity.setAnimation(0, maxFrames, true);
-        bobEntity.update();
-        try engCtx.scene.addEntity(engCtx.allocator, bobEntity);
-
         var materials = try std.ArrayList(eng.mdata.MaterialData).initCapacity(arenaAlloc, 1);
 
         const playerMaterials = try eng.mdata.loadMaterials(arenaAlloc, engCtx.io, "res/models/player/player-model-mat.json");
@@ -61,6 +57,8 @@ pub const GameCtrl = struct {
         try engCtx.soundMgr.addSound("sound_foot_step", "res/sounds/footstep04.wav");
         try engCtx.soundMgr.addSound("sound_box_finish", "res/sounds/switch_003.wav");
 
+        try self.gameCtx.loadLevel(engCtx.io, &engCtx.scene, 0);
+
         engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.6 };
 
         const dirLight = eng.scn.Light{
@@ -75,21 +73,6 @@ pub const GameCtrl = struct {
             },
         };
         try engCtx.scene.addLight(engCtx.allocator, dirLight);
-
-        const pointLight1 = eng.scn.Light{
-            .color = zm.Vec{ 0.0, 1.0, 0.0, 1.0 },
-            .directional = false,
-            .intensity = 1.0,
-            .pos = zm.Vec{ 5.0, 4.5, -2.5, 0.0 },
-        };
-        try engCtx.scene.addLight(engCtx.allocator, pointLight1);
-        const pointLight2 = eng.scn.Light{
-            .color = zm.Vec{ 1.0, 0.0, 0.0, 1.0 },
-            .directional = false,
-            .intensity = 1.0,
-            .pos = zm.Vec{ 5.0, 4.5, -6.2, 0.0 },
-        };
-        try engCtx.scene.addLight(engCtx.allocator, pointLight2);
 
         return .{ .models = models, .materials = materials };
     }
@@ -198,9 +181,6 @@ pub const GameCtrl = struct {
         } else if (engCtx.wnd.isKeyPressed(sdl3.Scancode.down)) {
             viewData.moveDown(inc * deltaSec);
         }
-        if (engCtx.wnd.isKeyPressed(sdl3.Scancode.space)) {
-            self.bobEntity.?.animation.?.started = !self.bobEntity.?.animation.?.started;
-        }
 
         const mouseState = engCtx.wnd.mouseState;
         if (mouseState.flags.right) {
@@ -210,10 +190,8 @@ pub const GameCtrl = struct {
     }
 
     pub fn update(self: *GameCtrl, engCtx: *eng.engine.EngCtx, deltaSec: f32) void {
+        _ = self;
         _ = engCtx;
         _ = deltaSec;
-        if (self.bobEntity) |bobEntity| {
-            bobEntity.nextFrame();
-        }
     }
 };
