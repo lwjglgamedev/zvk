@@ -31,16 +31,17 @@ pub const GameCtrl = struct {
     }
 
     pub fn init(self: *GameCtrl, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
-        const models = try arenaAlloc.alloc(eng.mdata.ModelData, 4);
-
         const playerModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/player/player-model.json");
-        models[0] = playerModel;
         const floorModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/floor/floor-model.json");
-        models[1] = floorModel;
         const wallModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/wall/wall-model.json");
-        models[2] = wallModel;
         const boxModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/box/box-model.json");
-        models[3] = boxModel;
+
+        const models = try arenaAlloc.dupe(eng.mdata.ModelData, &[_]eng.mdata.ModelData{
+            playerModel,
+            floorModel,
+            wallModel,
+            boxModel,
+        });
 
         var materials = try std.ArrayList(eng.mdata.MaterialData).initCapacity(arenaAlloc, 1);
 
@@ -58,6 +59,10 @@ pub const GameCtrl = struct {
         try engCtx.soundMgr.addSound("sound_box_finish", "res/sounds/switch_003.wav");
 
         try self.gameCtx.loadLevel(engCtx.io, &engCtx.scene, 0);
+
+        var viewData = &engCtx.scene.camera.viewData;
+        viewData.pos = zm.Vec{ 8.0, 8.0, 12.0, 0.0 };
+        viewData.addRotation(std.math.degreesToRadians(-45), std.math.degreesToRadians(0));
 
         engCtx.scene.ambientLight = zm.Vec{ 1.0, 1.0, 1.0, 0.6 };
 

@@ -199,24 +199,49 @@ pub fn main(init: std.process.Init) !void {
 
     const args = try init.minimal.args.toSlice(allocator);
 
-    if (args.len < 3 or !std.mem.eql(u8, args[1], "-m")) {
+    var modelPath: ?[:0]const u8 = null;
+    var applyTransform = false;
+
+    var argIdx: usize = 1;
+    while (argIdx < args.len) : (argIdx += 1) {
+        const arg = args[argIdx];
+        if (std.mem.eql(u8, arg, "-m")) {
+            argIdx += 1;
+            if (argIdx >= args.len) {
+                printHelp();
+                return;
+            }
+            modelPath = args[argIdx];
+        } else if (std.mem.eql(u8, arg, "-t")) {
+            applyTransform = true;
+        } else {
+            printHelp();
+            return;
+        }
+    }
+
+    const modelPathValue: [:0]const u8 = modelPath orelse {
         printHelp();
         return;
-    }
+    };
 
     const io = init.io;
 
-    const modelPath = args[2];
-    const baseDir = try normalizePath(allocator, std.fs.path.dirname(modelPath) orelse ".");
-    const baseName = std.fs.path.basename(modelPath);
+    const baseDir = try normalizePath(allocator, std.fs.path.dirname(modelPathValue) orelse ".");
+    const baseName = std.fs.path.basename(modelPathValue);
     const modelId = std.fs.path.stem(baseName);
 
     var dir = try std.Io.Dir.cwd().openDir(io, baseDir, .{});
     defer dir.close(io);
 
-    const flags = zassimp.aiProcess_Triangulate | zassimp.aiProcess_GenSmoothNormals | zassimp.aiProcess_CalcTangentSpace |
+    var flags: c_uint = zassimp.aiProcess_Triangulate |
+        zassimp.aiProcess_GenSmoothNormals |
+        zassimp.aiProcess_CalcTangentSpace |
         zassimp.aiProcess_LimitBoneWeights;
-    const scene = zassimp.aiImportFile(modelPath, flags) orelse {
+    if (applyTransform) {
+        flags |= zassimp.aiProcess_PreTransformVertices;
+    }
+    const scene = zassimp.aiImportFile(modelPathValue, flags) orelse {
         const err = std.mem.sliceTo(zassimp.aiGetErrorString(), 0);
         std.debug.print("Failed to import model: {s}\n", .{err});
         return error.ImportFailed;
@@ -399,6 +424,7 @@ fn printHelp() void {
         \\
         \\Options:
         \\  -m  FILE       Path to the model file
+        \\  -t             Apply node transforms to vertices (pre-transform, only for non animated models)
         \\
     , .{});
 }
