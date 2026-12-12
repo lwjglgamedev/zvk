@@ -48,6 +48,17 @@ pub const Entity = struct {
         }
     }
 
+    pub fn resetRotation(self: *Entity) void {
+        self.rotation = zm.f32x4(0.0, 0.0, 0.0, 1.0);
+        self.update();
+    }
+
+    pub fn rotateY(self: *Entity, radians: f32) void {
+        const rot = zm.quatFromAxisAngle(zm.f32x4(0.0, 1.0, 0.0, 0.0), radians);
+        self.rotation = zm.qmul(self.rotation, rot);
+        self.update();
+    }
+
     pub fn setAnimation(self: *Entity, io: std.Io, animationIdx: usize, started: bool) void {
         const frameStartTs = if (started) std.Io.Clock.now(.awake, io) else null;
         self.animation = .{

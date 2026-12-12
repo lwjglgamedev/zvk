@@ -16,10 +16,12 @@ pub const GameCtrl = struct {
 
     animCtrl: game.actrl.AnimCtrl,
     gameCtx: game.gctx.GameCtx,
+    playerCtrl: ?game.pctrl.PlayerCtrl = null,
 
     pub fn create(allocator: std.mem.Allocator, io: std.Io) !GameCtrl {
         const animCtrl = game.actrl.AnimCtrl.create(allocator);
         const gameCtx = try game.gctx.GameCtx.create(allocator, io);
+
         return .{
             .animCtrl = animCtrl,
             .gameCtx = gameCtx,
@@ -61,7 +63,10 @@ pub const GameCtrl = struct {
         try engCtx.soundMgr.addSound("sound_foot_step", "res/sounds/footstep04.wav");
         try engCtx.soundMgr.addSound("sound_box_finish", "res/sounds/switch_003.wav");
 
+        // TODO: Temporrary level loading
         try self.gameCtx.loadLevel(engCtx.io, &engCtx.scene, 0);
+        const player = self.gameCtx.gameLevel.?.player.?;
+        self.playerCtrl = game.pctrl.PlayerCtrl.create(player);
 
         var viewData = &engCtx.scene.camera.viewData;
         viewData.pos = zm.Vec{ 8.0, 8.0, 12.0, 0.0 };
@@ -172,6 +177,11 @@ pub const GameCtrl = struct {
         if (guiHandled) {
             return;
         }
+
+        if (self.playerCtrl) |*playerCtrl| {
+            playerCtrl.input(engCtx, &self.gameCtx);
+        }
+
         const inc: f32 = 10;
         var viewData = &engCtx.scene.camera.viewData;
         if (engCtx.wnd.isKeyPressed(sdl3.Scancode.w)) {
@@ -184,9 +194,9 @@ pub const GameCtrl = struct {
         } else if (engCtx.wnd.isKeyPressed(sdl3.Scancode.d)) {
             viewData.moveRight(inc * deltaSec);
         }
-        if (engCtx.wnd.isKeyPressed(sdl3.Scancode.up)) {
+        if (engCtx.wnd.isKeyPressed(sdl3.Scancode.z)) {
             viewData.moveUp(inc * deltaSec);
-        } else if (engCtx.wnd.isKeyPressed(sdl3.Scancode.down)) {
+        } else if (engCtx.wnd.isKeyPressed(sdl3.Scancode.x)) {
             viewData.moveDown(inc * deltaSec);
         }
 
@@ -198,7 +208,9 @@ pub const GameCtrl = struct {
     }
 
     pub fn update(self: *GameCtrl, engCtx: *eng.engine.EngCtx, deltaSec: f32) void {
-        _ = deltaSec;
+        if (self.playerCtrl) |*playerCtrl| {
+            playerCtrl.update(deltaSec);
+        }
         self.animCtrl.update(engCtx);
     }
 };

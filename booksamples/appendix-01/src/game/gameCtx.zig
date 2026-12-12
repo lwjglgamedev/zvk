@@ -2,7 +2,7 @@ const eng = @import("eng");
 const game = @import("mod.zig");
 const std = @import("std");
 
-const PlayerAnim = enum(usize) {
+pub const PlayerAnim = enum(usize) {
     IDLE = 0,
     PUSHING = 1,
     WALKING = 2,
@@ -13,7 +13,108 @@ const LevelData = struct {
     file: []const u8,
 };
 
-const MovableItem = struct {};
+pub const MovableItemType = enum { PLAYER, BOX };
+
+pub const MoveDir = enum { NONE, LEFT, RIGHT, UP, DOWN };
+
+pub const MovableItem = struct {
+    col: u32,
+    row: u32,
+    entity: *eng.ent.Entity,
+    movableItemType: MovableItemType,
+    moveDir: MoveDir = .NONE,
+    speed: f32 = 0.0,
+
+    pub fn create(
+        movableItemType: MovableItemType,
+        entity: *eng.ent.Entity,
+        col: u32,
+        row: u32,
+    ) MovableItem {
+        return .{
+            .movableItemType = movableItemType,
+            .entity = entity,
+            .col = col,
+            .row = row,
+        };
+    }
+
+    pub fn isMoving(self: *const MovableItem) bool {
+        return self.moveDir != .NONE;
+    }
+
+    pub fn move(self: *MovableItem, col: u32, row: u32) void {
+        self.col = col;
+        self.row = row;
+        self.entity.setPos(@floatFromInt(col), self.entity.pos[1], @floatFromInt(row));
+        self.entity.update();
+    }
+
+    pub fn setDestination(self: *MovableItem, col: u32, row: u32, speed: f32) void {
+        if (col < self.col) {
+            self.moveDir = .LEFT;
+        } else if (col > self.col) {
+            self.moveDir = .RIGHT;
+        } else if (row < self.row) {
+            self.moveDir = .UP;
+        } else if (row > self.row) {
+            self.moveDir = .DOWN;
+        }
+
+        self.col = col;
+        self.row = row;
+        self.speed = speed;
+    }
+
+    pub fn update(self: *MovableItem, deltaSec: f32) void {
+        if (self.moveDir == .NONE) return;
+
+        const inc = deltaSec * self.speed;
+        const pos = self.entity.pos;
+
+        switch (self.moveDir) {
+            .NONE => {},
+            .LEFT => {
+                var posX = pos[0] - inc;
+                const dest: f32 = @floatFromInt(self.col);
+                if (posX <= dest) {
+                    posX = dest;
+                    self.moveDir = .NONE;
+                }
+                self.entity.setPos(posX, pos[1], pos[2]);
+            },
+            .RIGHT => {
+                var posX = pos[0] + inc;
+                const dest: f32 = @floatFromInt(self.col);
+                if (posX >= dest) {
+                    posX = dest;
+                    self.moveDir = .NONE;
+                }
+                self.entity.setPos(posX, pos[1], pos[2]);
+            },
+            .UP => {
+                var posZ = pos[2] - inc;
+                const dest: f32 = @floatFromInt(self.row);
+                if (posZ <= dest) {
+                    posZ = dest;
+                    self.moveDir = .NONE;
+                }
+                self.entity.setPos(pos[0], pos[1], posZ);
+            },
+            .DOWN => {
+                var posZ = pos[2] + inc;
+                const dest: f32 = @floatFromInt(self.row);
+                if (posZ >= dest) {
+                    posZ = dest;
+                    self.moveDir = .NONE;
+                }
+                self.entity.setPos(pos[0], pos[1], posZ);
+            },
+        }
+
+        self.entity.update();
+    }
+};
 
 pub const TileType = enum {
     WALL,
@@ -25,6 +126,7 @@ pub const GameLevel = struct {
     allocator: std.mem.Allocator,
     levelData: LevelData,
     movableItems: std.ArrayList(std.ArrayList(MovableItem)),
+    player: ?*MovableItem = null,
     tiles: std.ArrayList(std.ArrayList(TileType)),
 
     pub fn cleanup(self: *GameLevel) void {
@@ -37,18 +139,18 @@ pub const GameLevel = struct {
             row.deinit(self.allocator);
         }
         self.movableItems.deinit(self.allocator);
+        if (self.player) |player| {
+            self.allocator.destroy(player);
+            self.player = null;
+        }
     }
 
-    pub fn create(
-        allocator: std.mem.Allocator,
-        io: std.Io,
-        levelData: LevelData,
-        scene: *eng.scn.Scene,
-    ) !GameLevel {
+    pub fn create(allocator: std.mem.Allocator, io: std.Io, levelData: LevelData, scene: *eng.scn.Scene) !GameLevel {
         var gameLevel = GameLevel{
             .allocator = allocator,
             .levelData = levelData,
             .movableItems = std.ArrayList(std.ArrayList(MovableItem)).empty,
+            .player = null,
             .tiles = std.ArrayList(std.ArrayList(TileType)).empty,
         };
 
@@ -62,7 +164,7 @@ pub const GameLevel = struct {
 
         var lines = std.mem.splitScalar(u8, contents, '\n');
 
-        var row: i32 = 0;
+        var row: u32 = 0;
 
         while (lines.next()) |line_raw| {
             const line = std.mem.trimEnd(u8, line_raw, "\r");
@@ -70,7 +172,7 @@ pub const GameLevel = struct {
             var tileTypes: std.ArrayList(TileType) = .empty;
 
             for (line, 0..) |character, col_usize| {
-                const col: i32 = @intCast(col_usize);
+                const col: u32 = @intCast(col_usize);
 
                 var tileType: TileType = .FLOOR;
                 var tileModelId: []const u8 = game.gctrl.FLOOR_MODEL_ID;
@@ -94,6 +196,15 @@ pub const GameLevel = struct {
                         playerEntity.setAnimation(io, @backingInt(PlayerAnim.IDLE), true);
                         playerEntity.update();
                         try scene.addEntity(allocator, playerEntity);
+
+                        const playerItem = try allocator.create(MovableItem);
+                        playerItem.* = .{
+                            .movableItemType = .PLAYER,
+                            .entity = playerEntity,
+                            .col = @intCast(col),
+                            .row = @intCast(row),
+                        };
+                        gameLevel.player = playerItem;
                     },
                     '#' => {
                         tileType = .FLOOR;
@@ -152,26 +263,19 @@ pub const GameLevel = struct {
         return self.movableItems.items;
     }
 
-    pub fn getTileType(
-        self: *const GameLevel,
-        col: i32,
-        row: i32,
-    ) TileType {
-        if (row < 0 or row >= self.tiles.items.len) {
-            return .WALL;
-        }
+    pub fn getTileType(self: *const GameLevel, col: u32, row: u32) TileType {
+        if (row >= @as(u32, @intCast(self.tiles.items.len))) return .WALL;
 
         const row_tiles = self.tiles.items[@intCast(row)];
-
-        if (col < 0 or col >= row_tiles.items.len) {
-            return .WALL;
-        }
+        if (col >= @as(u32, @intCast(row_tiles.items.len))) return .WALL;
 
         return row_tiles.items[@intCast(col)];
     }
 };
 
 pub const GameCtx = struct {
+    // TODO: Move to level
+    boxes: std.ArrayList(MovableItem),
     allocator: std.mem.Allocator,
     gameLevel: ?GameLevel,
     levels: std.ArrayList(LevelData),
@@ -191,9 +295,19 @@ pub const GameCtx = struct {
         const levels = try loadLevels(allocator, io, "res/maps/maps.json");
         return .{
             .allocator = allocator,
+            .boxes = .empty,
             .gameLevel = null,
             .levels = levels,
         };
+    }
+
+    pub fn getBox(self: *GameCtx, col: u32, row: u32) ?*MovableItem {
+        for (self.boxes.items, 0..) |box, i| {
+            if (box.col == col and box.row == row) {
+                return &self.boxes.items[i];
+            }
+        }
+        return null;
     }
 
     pub fn loadLevel(self: *GameCtx, io: std.Io, scene: *eng.scn.Scene, levelPos: usize) !void {
@@ -234,5 +348,18 @@ pub const GameCtx = struct {
         }
 
         return levels;
+    }
+
+    pub fn moveBox(self: *GameCtx, box: *MovableItem, origCol: u32, origRow: u32, col: u32, row: u32) bool {
+        const level = if (self.gameLevel) |*l| l else return false;
+
+        const boxCol = box.col + (col - origCol);
+        const boxRow = box.row + (row - origRow);
+
+        if (level.getTileType(boxCol, boxRow) == .WALL) return false;
+        if (self.getBox(boxCol, boxRow) != null) return false;
+
+        box.setDestination(boxCol, boxRow, game.pctrl.BOX_SPEED);
+        return true;
     }
 };
