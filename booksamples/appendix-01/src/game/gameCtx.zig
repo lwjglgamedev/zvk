@@ -2,6 +2,12 @@ const eng = @import("eng");
 const game = @import("mod.zig");
 const std = @import("std");
 
+const PlayerAnim = enum(usize) {
+    IDLE = 0,
+    PUSHING = 1,
+    WALKING = 2,
+};
+
 const LevelData = struct {
     id: []const u8,
     file: []const u8,
@@ -85,8 +91,7 @@ pub const GameLevel = struct {
                             game.gctrl.PLAYER_MODEL_ID,
                         );
                         playerEntity.setPos(@floatFromInt(col), 0.0, @floatFromInt(row));
-                        // TODO: Change this
-                        playerEntity.setAnimation(0, 1, true);
+                        playerEntity.setAnimation(io, @backingInt(PlayerAnim.IDLE), true);
                         playerEntity.update();
                         try scene.addEntity(allocator, playerEntity);
                     },

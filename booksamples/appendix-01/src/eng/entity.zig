@@ -5,7 +5,7 @@ const zm = @import("zmath");
 pub const EntityAnimation = struct {
     animationIdx: usize,
     currentFrame: usize,
-    maxFrames: usize,
+    frameStartTs: ?std.Io.Timestamp,
     started: bool,
 };
 
@@ -48,11 +48,12 @@ pub const Entity = struct {
         }
     }
 
-    pub fn setAnimation(self: *Entity, animationIdx: usize, maxFrames: usize, started: bool) void {
+    pub fn setAnimation(self: *Entity, io: std.Io, animationIdx: usize, started: bool) void {
+        const frameStartTs = if (started) std.Io.Clock.now(.awake, io) else null;
         self.animation = .{
             .animationIdx = animationIdx,
+            .frameStartTs = frameStartTs,
             .currentFrame = 0,
-            .maxFrames = maxFrames,
             .started = started,
         };
     }

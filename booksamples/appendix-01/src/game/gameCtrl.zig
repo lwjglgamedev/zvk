@@ -12,21 +12,22 @@ pub const PLAYER_MODEL_ID = "player-model";
 pub const WALL_MODEL_ID = "wall-model";
 
 pub const GameCtrl = struct {
-    const ENTITY_ID: []const u8 = "SponzaEntity";
-    const BOB_ENTITY_ID: []const u8 = "BobEntity";
-
     lightAngle: f32 = 90.0,
 
+    animCtrl: game.actrl.AnimCtrl,
     gameCtx: game.gctx.GameCtx,
 
     pub fn create(allocator: std.mem.Allocator, io: std.Io) !GameCtrl {
+        const animCtrl = game.actrl.AnimCtrl.create(allocator);
         const gameCtx = try game.gctx.GameCtx.create(allocator, io);
         return .{
+            .animCtrl = animCtrl,
             .gameCtx = gameCtx,
         };
     }
 
     pub fn cleanup(self: *GameCtrl) void {
+        self.animCtrl.cleanup();
         self.gameCtx.cleanup();
     }
 
@@ -42,6 +43,8 @@ pub const GameCtrl = struct {
             wallModel,
             boxModel,
         });
+
+        try self.animCtrl.addModel(playerModel.id, playerModel.animations.items);
 
         var materials = try std.ArrayList(eng.mdata.MaterialData).initCapacity(arenaAlloc, 1);
 
@@ -195,8 +198,7 @@ pub const GameCtrl = struct {
     }
 
     pub fn update(self: *GameCtrl, engCtx: *eng.engine.EngCtx, deltaSec: f32) void {
-        _ = self;
-        _ = engCtx;
         _ = deltaSec;
+        self.animCtrl.update(engCtx);
     }
 };
