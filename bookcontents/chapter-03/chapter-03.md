@@ -407,7 +407,7 @@ pub const VkSurface = struct {
             return err;
         };
 
-        return .{ .surface = @enumFromInt(@intFromPtr(surface.surface)) };
+        return .{ .surface = @fromBackingInt(@intCast(@intFromPtr(surface.surface))) };
     }
     ...
 };

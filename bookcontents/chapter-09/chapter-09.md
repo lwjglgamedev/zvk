@@ -227,7 +227,7 @@ The next step is to modify the `recordTransition` function:
 ```zig
 pub const VkTexture = struct {
     ...
-    pub fn recordTransition(self: *const VkTexture, vkCtx: *const vk.ctx.VkCtx, cmdHandle: vulkan.CommandBuffer) void {
+    pub fn recordTransition(self: *VkTexture, vkCtx: *const vk.ctx.VkCtx, cmdHandle: vulkan.CommandBuffer) void {
         ...
         self.recordMipMap(vkCtx, cmdHandle);
         self.recorded = true;
@@ -318,7 +318,7 @@ pub const VkTexture = struct {
         ...
         for (1..self.mipLevels) |i| {
             ...
-            const imageBlit = [_]vulkan.ImageBlit.{{
+            const imageBlit = [_]vulkan.ImageBlit{.{
                 .src_subresource = .{
                     .aspect_mask = .{ .color = true },
                     .mip_level = @as(u32, @intCast(i)) - 1,
@@ -440,7 +440,7 @@ pub const VkTexture = struct {
         ...
         const lastMip: u32 = self.mipLevels - 1;
         // Record transition to read only optimal
-        const endBarriers = [_]vulkan.ImageMemoryBarrier2.{{
+        const endBarriers = [_]vulkan.ImageMemoryBarrier2{.{
             .old_layout = vulkan.ImageLayout.transfer_dst_optimal,
             .new_layout = vulkan.ImageLayout.shader_read_only_optimal,
             .src_stage_mask = .{ .all_transfer = true },

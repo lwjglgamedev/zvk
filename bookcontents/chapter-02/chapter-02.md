@@ -408,7 +408,7 @@ pub const VkCtx = struct {
 Finally, we can use the Instance `VkCtx` struct in our `Render` struct, in the `create` function. We will need to call the `VkCtx`
 `cleanup` function also:
 
-**File: src/eng/vk/vkCtx.zig**
+**File: src/eng/render.zig**
 ```zig
 pub const Render = struct {
     vkCtx: vk.ctx.VkCtx,
@@ -460,13 +460,13 @@ syncValidation=false
 
 We will also need to modify the `Engine` type to properly instantiate the `Render` struct:
 
-**File: src/eng/render.zig**
+**File: src/eng/eng.zig**
 ```zig
 pub fn Engine(comptime GameLogic: type) type {
     ...
         pub fn create(allocator: std.mem.Allocator, io: std.Io, gameLogic: *GameLogic, wndTitle: [:0]const u8) !Engine(GameLogic) {
             ...
-            var render = try eng.rend.Render.create(allocator, engCtx.constants);
+            const render = try eng.rend.Render.create(allocator, engCtx.constants);
             ...
         }
     ...

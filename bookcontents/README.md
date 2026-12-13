@@ -22,3 +22,4 @@ The book is structured in the following chapters:
 - [Chapter 17](chapter-17/chapter-17.md): Animations.
 - [Chapter 18](chapter-18/chapter-18.md): Buffer Device Address (BDA).
 - [Chapter 18](chapter-19/chapter-19.md): Indirect drawing.
+- [Appendix 01](appendix-01/appendix-01.md): Sample game.

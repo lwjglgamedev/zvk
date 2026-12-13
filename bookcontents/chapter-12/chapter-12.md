@@ -208,7 +208,7 @@ pub const RenderGui = struct {
                 vkCtx,
                 DEFAULT_VTX_BUFF_SIZE,
                 .{ .vertex_buffer = true },
-                @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                 vk.vma.VmaUsage.VmaUsageAuto,
                 vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
             );
@@ -216,7 +216,7 @@ pub const RenderGui = struct {
                 vkCtx,
                 DEFAULT_IDX_BUFF_SIZE,
                 .{ .index_buffer = true },
-                @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                 vk.vma.VmaUsage.VmaUsageAuto,
                 vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
             );
@@ -380,7 +380,7 @@ pub const RenderGui = struct {
                 device.cmdSetScissor(cmdHandle, 0, &scissor);
 
                 const descSetInt = @intFromPtr(cmd.texture_ref.tex_data.?.backend_user_data.?);
-                const descSet: vulkan.DescriptorSet = @enumFromInt(descSetInt);
+                const descSet: vulkan.DescriptorSet = @fromBackingInt(@intCast(descSetInt));
                 descSets[0] = descSet;
 
                 device.cmdBindDescriptorSets(
@@ -496,7 +496,7 @@ pub const RenderGui = struct {
                 vkCtx,
                 vtxBuffSize,
                 .{ .vertex_buffer = true },
-                @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                 vk.vma.VmaUsage.VmaUsageAuto,
                 vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
             );
@@ -510,7 +510,7 @@ pub const RenderGui = struct {
                 vkCtx,
                 idxBuffSize,
                 .{ .index_buffer = true },
-                @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                 vk.vma.VmaUsage.VmaUsageAuto,
                 vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
             );
@@ -616,7 +616,7 @@ pub const RenderGui = struct {
                         idDesc,
                         self.descLayoutFrg,
                     );
-                    textData.backend_user_data = @ptrFromInt(@intFromEnum(descSet.descSet));
+                    textData.backend_user_data = @ptrFromInt(@backingInt(descSet.descSet));
                     const texture = try self.guiTextureCache.getTexture(textureInfo.id);
                     descSet.setImage(vkCtx.vkDevice, texture.vkImageView, self.textSampler, 0);
                 }
@@ -668,7 +668,7 @@ pub fn createTextureData(texId: u32, textureImage: *const zstbi.Image) zgui.Text
         .width = @intCast(textureImage.width),
         .height = @intCast(textureImage.height),
         .status = .want_create,
-        .tex_id = @enumFromInt(texId),
+        .tex_id = @fromBackingInt(@intCast(texId)),
         .used_rect = .{
             .x = 0,
             .y = 0,
@@ -770,7 +770,7 @@ pub const VkTexture = struct {
             vkCtx,
             dataSize,
             vulkan.BufferUsageFlags{ .transfer_src = true },
-            @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+            @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
         );

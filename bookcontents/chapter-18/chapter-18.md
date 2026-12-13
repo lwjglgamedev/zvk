@@ -137,7 +137,8 @@ layout(set = 0, binding = 0) uniform CamUniform {
 ```
 
 You may have noticed that we do not define the structure of vertex input attributes. We will not need that. Vertices information will be
-passed to the shader as a buffer reference (like a pointer). We can define the internal structure of that buffer as a GLSL struct, like this:
+passed to the shader as a buffer reference (like a pointer). We can define the internal structure of that buffer as a GLSL struct, like
+this:
 
 **File: res/shaders/scn_vtx.glsl**
 ```glsl
@@ -201,7 +202,7 @@ vertices data as in previous examples.
 Since we have modified vertex push constants, we need to update the offset associated to the push constants data used in the fragment
 shader:
 
-**File: res/shaders/scn_vtx.glsl**
+**File: res/shaders/scn_frg.glsl**
 ```glsl
 ...
 layout(push_constant) uniform pc {
@@ -681,7 +682,7 @@ pub const MaterialsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .storage_buffer = true, .transfer_dst = true, .shader_device_address = true },
-            @intFromEnum(vk.vma.VmaFlags.DedicatedMemory),
+            @backingInt(vk.vma.VmaFlags.DedicatedMemory),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.None,
         );
@@ -700,7 +701,7 @@ pub const MaterialsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .vertex_buffer = true, .storage_buffer = true, .transfer_dst = true, .shader_device_address = true },
-            @intFromEnum(vk.vma.VmaFlags.DedicatedMemory),
+            @backingInt(vk.vma.VmaFlags.DedicatedMemory),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.None,
         );
@@ -721,7 +722,7 @@ pub const MaterialsCache = struct {
                     vkCtx,
                     verticesSize,
                     vulkan.BufferUsageFlags{ .vertex_buffer = true, .storage_buffer = true, .transfer_dst = true, .shader_device_address = true },
-                    @intFromEnum(vk.vma.VmaFlags.DedicatedMemory),
+                    @backingInt(vk.vma.VmaFlags.DedicatedMemory),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );
@@ -730,7 +731,7 @@ pub const MaterialsCache = struct {
                     vkCtx,
                     indicesSize,
                     vulkan.BufferUsageFlags{ .index_buffer = true, .transfer_dst = true, .shader_device_address = true },
-                    @intFromEnum(vk.vma.VmaFlags.DedicatedMemory),
+                    @backingInt(vk.vma.VmaFlags.DedicatedMemory),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );
@@ -758,7 +759,7 @@ pub const AnimsCache = struct {
                     vkCtx,
                     vulkanMesh.buffVtx.size,
                     .{ .vertex_buffer = true, .storage_buffer = true, .shader_device_address = true },
-                    @intFromEnum(vk.vma.VmaFlags.None),
+                    @backingInt(vk.vma.VmaFlags.None),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );

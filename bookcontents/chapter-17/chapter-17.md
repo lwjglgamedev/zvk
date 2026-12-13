@@ -38,8 +38,8 @@ required to animate models:
 ```zig
 pub const ModelData = struct {
     ...
-    animations: std.ArrayListUnmanaged(AnimationData),
-    animMeshes: std.ArrayListUnmanaged(AnimMeshData),
+    animations: JsonList(AnimationData),
+    animMeshes: JsonList(AnimMeshData),
 
     pub fn cleanup(self: *const ModelData, allocator: std.mem.Allocator) void {
         ...
@@ -103,8 +103,9 @@ Finally, we need to update the `loadModel` function to duplicate the animation d
 ```zig
 pub fn loadModel(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !ModelData {
     ...
-    for (modelData.animations.items) |*animData| {
-        animData.name = try allocator.dupe(u8, animData.name);
+    for (src.animations.items, 0..) |srcAnim, i| {
+        animations[i] = try dupeAnimation(allocator, srcAnim);
+        numAnims += 1;
     }
     ...
 }
@@ -650,7 +651,7 @@ pub const ModelsCache = struct {
                     vkCtx,
                     verticesSize,
                     vulkan.BufferUsageFlags{ .vertex_buffer = true, .storage_buffer = true, .transfer_dst = true },
-                    @intFromEnum(vk.vma.VmaFlags.None),
+                    @backingInt(vk.vma.VmaFlags.None),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );
@@ -722,7 +723,7 @@ pub const ModelsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .transfer_src = true },
-            @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+            @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
         );
@@ -735,7 +736,7 @@ pub const ModelsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .vertex_buffer = true, .storage_buffer = true, .transfer_dst = true },
-            @intFromEnum(vk.vma.VmaFlags.None),
+            @backingInt(vk.vma.VmaFlags.None),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.None,
         );
@@ -791,7 +792,7 @@ pub const ModelsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .transfer_src = true },
-            @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+            @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
         );
@@ -804,7 +805,7 @@ pub const ModelsCache = struct {
             vkCtx,
             bufferSize,
             vulkan.BufferUsageFlags{ .storage_buffer = true, .transfer_dst = true },
-            @intFromEnum(vk.vma.VmaFlags.None),
+            @backingInt(vk.vma.VmaFlags.None),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.None,
         );
@@ -897,7 +898,7 @@ pub const AnimsCache = struct {
                     vkCtx,
                     vulkanMesh.buffVtx.size,
                     .{ .vertex_buffer = true, .storage_buffer = true },
-                    @intFromEnum(vk.vma.VmaFlags.None),
+                    @backingInt(vk.vma.VmaFlags.None),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );

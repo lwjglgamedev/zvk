@@ -222,7 +222,7 @@ pub fn Engine(comptime GameLogic: type) type {
                 .wnd = wnd,
             };
 
-            var render = try eng.rend.Render.create();
+            const render = try eng.rend.Render.create();
 
             return .{
                 .engCtx = engCtx,
@@ -454,7 +454,7 @@ pub const Wnd = struct {
     pub fn isKeyPressed(self: *Wnd, keyCode: sdl3.Scancode) bool {
         _ = self;
         const keyState = sdl3.keyboard.getState();
-        return keyState[@intFromEnum(keyCode)];
+        return keyState[@backingInt(keyCode)];
     }
 
     pub fn pollEvents(self: *Wnd) !void {

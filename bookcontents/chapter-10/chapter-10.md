@@ -402,7 +402,7 @@ pub const VkTexture = struct {
     ...
     pub fn create(vkCtx: *const vk.ctx.VkCtx, vkTextureInfo: *const VkTextureInfo) !VkTexture {
         ...
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(vkImage.image));
+        const image: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(vkImage.image)));
         var vkImageView = try vk.imv.VkImageView.create(vkCtx.vkDevice, image, imageViewData);
         errdefer vkImageView.cleanup(vkCtx.vkDevice);
         ...
@@ -410,7 +410,7 @@ pub const VkTexture = struct {
             vkCtx,
             dataSize,
             vulkan.BufferUsageFlags{ .transfer_src = true },
-            @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+            @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
         );
@@ -434,7 +434,7 @@ pub const VkTexture = struct {
     ...
     fn recordMipMap(self: *const VkTexture, vkCtx: *const vk.ctx.VkCtx, cmdHandle: vulkan.CommandBuffer) void {
         ...
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(self.vkImage.image));
+        const image: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(self.vkImage.image)));
         ...
         var barrier = [_]vulkan.ImageMemoryBarrier2{.{
             ...
@@ -461,9 +461,9 @@ pub const VkTexture = struct {
         }};
     }
 
-    pub fn recordTransition(self: *const VkTexture, vkCtx: *const vk.ctx.VkCtx, cmdHandle: vulkan.CommandBuffer) void {
+    pub fn recordTransition(self: *VkTexture, vkCtx: *const vk.ctx.VkCtx, cmdHandle: vulkan.CommandBuffer) void {
         ...
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(self.vkImage.image));
+        const image: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(self.vkImage.image)));
         const initBarriers = [_]vulkan.ImageMemoryBarrier2{.{
             ...
             .image = image,
@@ -505,7 +505,7 @@ pub const ModelsCache = struct {
                     vkCtx,
                     verticesSize,
                     vulkan.BufferUsageFlags{ .transfer_src = true },
-                    @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                    @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
                 );
@@ -517,7 +517,7 @@ pub const ModelsCache = struct {
                     vkCtx,
                     verticesSize,
                     vulkan.BufferUsageFlags{ .vertex_buffer = true, .transfer_dst = true },
-                    @intFromEnum(vk.vma.VmaFlags.None),
+                    @backingInt(vk.vma.VmaFlags.None),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );
@@ -526,7 +526,7 @@ pub const ModelsCache = struct {
                     vkCtx,
                     indicesSize,
                     vulkan.BufferUsageFlags{ .transfer_src = true },
-                    @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+                    @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
                 );
@@ -538,7 +538,7 @@ pub const ModelsCache = struct {
                     vkCtx,
                     indicesSize,
                     vulkan.BufferUsageFlags{ .index_buffer = true, .transfer_dst = true },
-                    @intFromEnum(vk.vma.VmaFlags.None),
+                    @backingInt(vk.vma.VmaFlags.None),
                     vk.vma.VmaUsage.VmaUsageAuto,
                     vk.vma.VmaMemoryFlags.None,
                 );
@@ -573,7 +573,7 @@ pub const MaterialsCache = struct {
             vkCtx,
             buffSize,
             vulkan.BufferUsageFlags{ .transfer_src = true },
-            @intFromEnum(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
+            @backingInt(vk.vma.VmaFlags.VmaAllocationCreateHostAccessSequentialWriteBit),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.MemoryPropertyHostVisibleBitAndCoherent,
         );
@@ -582,7 +582,7 @@ pub const MaterialsCache = struct {
             vkCtx,
             buffSize,
             vulkan.BufferUsageFlags{ .storage_buffer = true, .transfer_dst = true },
-            @intFromEnum(vk.vma.VmaFlags.None),
+            @backingInt(vk.vma.VmaFlags.None),
             vk.vma.VmaUsage.VmaUsageAuto,
             vk.vma.VmaMemoryFlags.None,
         );
@@ -623,7 +623,8 @@ pub fn createHostVisibleBuff(
         id,
         vkDescSetLayout,
     );
-    descSet.setBuffer(vkCtx.vkDevice, buffer, vkDescSetLayout.binding, vkDescSetLayout.descType);
+    const layoutInfo = vkDescSetLayout.layoutInfos[0];
+    descSet.setBuffer(vkCtx.vkDevice, buffer, layoutInfo.binding, layoutInfo.descType);
 
     return buffer;
 }
@@ -646,7 +647,7 @@ pub const RenderScn = struct {
         frameIdx: u8,
     ) !void {
         ...
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(self.depthAttachments[imageIndex].vkImage.image));
+        const image: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(self.depthAttachments[imageIndex].vkImage.image)));
         const initBarriers = [_]vulkan.ImageMemoryBarrier2{.{
             ...
             .image = image,
@@ -665,7 +666,7 @@ pub const Attachment = struct {
     ...
     pub fn create(vkCtx: *const vk.ctx.VkCtx, width: u32, height: u32, format: vulkan.Format, usage: vulkan.ImageUsageFlags) !Attachment {
         ...
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(vkImage.image));
+        const image: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(vkImage.image)));
         var vkImageView = try vk.imv.VkImageView.create(vkCtx.vkDevice, image, imageViewData);
         errdefer vkImageView.cleanup(vkCtx.vkDevice);
         ...

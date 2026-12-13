@@ -837,7 +837,7 @@ pub const RenderShadow = struct {
                     .base_array_layer = 0,
                     .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
                 },
-                .image = @enumFromInt(@intFromPtr(self.attColor.vkImage.image)),
+                .image = @fromBackingInt(@intCast(@intFromPtr(self.attColor.vkImage.image))),
             },
             .{
                 .old_layout = vulkan.ImageLayout.undefined,
@@ -860,7 +860,7 @@ pub const RenderShadow = struct {
                     .base_array_layer = 0,
                     .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
                 },
-                .image = @enumFromInt(@intFromPtr(self.attDepth.vkImage.image)),
+                .image = @fromBackingInt(@intCast(@intFromPtr(self.attDepth.vkImage.image))),
             },
         };
         const depInfo = vulkan.DependencyInfo{
@@ -896,7 +896,7 @@ pub const RenderShadow = struct {
                 .base_array_layer = 0,
                 .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
             },
-            .image = @enumFromInt(@intFromPtr(self.attColor.vkImage.image)),
+            .image = @fromBackingInt(@intCast(@intFromPtr(self.attColor.vkImage.image))),
         }};
         const depInfo = vulkan.DependencyInfo{
             .image_memory_barrier_count = @as(u32, @intCast(barriers.len)),
@@ -1370,7 +1370,10 @@ pub const RenderLight = struct {
         };
         const specConstants = try createSpecConsts(arena.allocator(), &lightSpecConsts);
         ...
-        modulesInfo[1] = .{ .module = frag, .stage = .{ .fragment = true }, .specInfo = &specConstants };
+        const modulesInfo = [_]vk.pipe.ShaderModuleInfo{
+            .{ .module = vert, .stage = .{ .vertex = true } },
+            .{ .module = frag, .stage = .{ .fragment = true }, .specInfo = &specConstants },
+        };
         ...
         // Descriptor set: Cascade shadows
         const buffsCascadeShadows = try vk.util.createHostVisibleBuffs(
@@ -1627,8 +1630,7 @@ pub const Render = struct {
             attachments[i] = renderScn.attachments[i];
         }
         attachments[attachments.len - 1] = renderShadow.attColor;
-        var renderLight = try eng.rlgt.RenderLight.create(allocator, io, &vkCtx, constants, &attachments);
-        errdefer renderLight.cleanup(allocator, &vkCtx);
+        const renderLight = try eng.rlgt.RenderLight.create(allocator, io, &vkCtx, constants, &attachments);
         ...
         return .{
             ...
@@ -1678,7 +1680,7 @@ pub const Constants = struct {
     zFarShadow: f32,
     zNear: f32,
     ...
-    pub fn load(allocator: std.mem.Allocator) !Constants {
+    pub fn load(allocator: std.mem.Allocator, io: std.Io) !Constants {
         ...
         const constants = Constants{
             ...

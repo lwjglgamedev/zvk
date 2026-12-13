@@ -116,7 +116,7 @@ pub const RenderScn = struct {
         ...
     }
 
-    pub fn create(allocator: std.mem.Allocator, io: std.Io, vkCtx: *const vk.ctx.VkCtx) !RenderScn {
+    pub fn create(allocator: std.mem.Allocator, io: std.Io, vkCtx: *vk.ctx.VkCtx) !RenderScn {
         const attachments = try createColorAttachment(allocator, vkCtx);
         errdefer {
             for (attachments) |*attachment| {
@@ -274,8 +274,6 @@ pub const RenderScn = struct {
         };
 
         device.cmdBeginRendering(cmdHandle, @ptrCast(&renderInfo));
-        
-        const image: vulkan.Image = @enumFromInt(@intFromPtr(self.depthAttachment.vkImage.image));
         ...        
         try self.renderFinish(allocator, vkCtx, cmdHandle);
     }
@@ -314,11 +312,11 @@ pub const RenderScn = struct {
                     .base_array_layer = 0,
                     .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
                 },
-                .image = @enumFromInt(@intFromPtr(self.attachments[i].vkImage.image)),
+                .image = @fromBackingInt(@intCast(@intFromPtr(self.attachments[i].vkImage.image))),
             };
             barriers[i] = barrier;
         }
-        const depthImage: vulkan.Image = @enumFromInt(@intFromPtr(self.depthAttachment.vkImage.image));
+        const depthImage: vulkan.Image = @fromBackingInt(@intCast(@intFromPtr(self.depthAttachment.vkImage.image)));
         barriers[barriers.len - 1] = vulkan.ImageMemoryBarrier2{
             .old_layout = vulkan.ImageLayout.undefined,
             .new_layout = vulkan.ImageLayout.depth_attachment_optimal,
@@ -382,7 +380,7 @@ pub const RenderScn = struct {
                         .base_array_layer = 0,
                         .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
                     },
-                    .image = @enumFromInt(@intFromPtr(self.attachments[i].vkImage.image)),
+                    .image = @fromBackingInt(@intCast(@intFromPtr(self.attachments[i].vkImage.image))),
                 };
             barriers[i] = barrier;
         }
@@ -763,7 +761,7 @@ pub const RenderLight = struct {
                 .base_array_layer = 0,
                 .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
             },
-            .image = @enumFromInt(@intFromPtr(self.outputAtt.vkImage.image)),
+            .image = @fromBackingInt(@intCast(@intFromPtr(self.outputAtt.vkImage.image))),
         }};
         const initDepInfo = vulkan.DependencyInfo{
             .image_memory_barrier_count = initBarriers.len,
@@ -804,7 +802,7 @@ pub const RenderLight = struct {
                 .base_array_layer = 0,
                 .layer_count = vulkan.REMAINING_ARRAY_LAYERS,
             },
-            .image = @enumFromInt(@intFromPtr(self.outputAtt.vkImage.image)),
+            .image = @fromBackingInt(@intCast(@intFromPtr(self.outputAtt.vkImage.image))),
         }};
         const initDepInfo = vulkan.DependencyInfo{
             .image_memory_barrier_count = initBarriers.len,

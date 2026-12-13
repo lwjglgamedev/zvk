@@ -33,8 +33,6 @@ be used for lighting calculations:
 **File: src/eng/modelGen.zig**
 ```zig
 ...
-const zm = @import("zmath");
-...
 const MeshIntData = struct {
     ...
     normals: std.ArrayListUnmanaged([3]f32),
@@ -505,7 +503,7 @@ associated to camera information:
 ```zig
 pub const RenderScn = struct {
     ...
-    pub fn create(allocator: std.mem.Allocator, io: std.Io, vkCtx: *const vk.ctx.VkCtx) !RenderScn {
+    pub fn create(allocator: std.mem.Allocator, io: std.Io, vkCtx: *vk.ctx.VkCtx) !RenderScn {
         ...
         const buffsCamera = try vk.util.createHostVisibleBuffs(
             allocator,
