@@ -22,6 +22,7 @@ const Game = struct {
 
     lightAngle: f32 = 90.0,
     bobEntity: ?*eng.ent.Entity = null,
+    maxFrames: usize = 0,
 
     pub fn cleanup(self: *Game) void {
         _ = self;
@@ -40,14 +41,15 @@ const Game = struct {
         try engCtx.scene.addEntity(sponzaEntity);
 
         const bobModel = try eng.mdata.loadModel(arenaAlloc, engCtx.io, "res/models/bob/boblamp.json");
+
         models[1] = bobModel;
 
         const bobEntity = try eng.ent.Entity.create(engCtx.allocator, BOB_ENTITY_ID, bobModel.id);
         errdefer bobEntity.cleanup(engCtx.allocator);
         self.bobEntity = bobEntity;
-        const maxFrames = bobModel.animations.items[0].frames.len;
+        self.maxFrames = bobModel.animations.items[0].frames.len;
         bobEntity.setPos(0.0, 0.0, 0.0);
-        bobEntity.setAnimation(0, maxFrames, true);
+        bobEntity.setAnimation(engCtx.io, 0, true);
         bobEntity.setPos(6.0, 0.0, -4.0);
         bobEntity.scale = 0.05;
         const standUp = zm.quatFromAxisAngle(zm.Vec{ 1.0, 0.0, 0.0, 0.0 }, std.math.degreesToRadians(90.0));
@@ -219,7 +221,7 @@ const Game = struct {
         _ = engCtx;
         _ = deltaSec;
         if (self.bobEntity) |bobEntity| {
-            bobEntity.nextFrame();
+            bobEntity.animation.?.currentFrame = (bobEntity.animation.?.currentFrame + 1) % self.maxFrames;
         }
     }
 };

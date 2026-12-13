@@ -522,34 +522,27 @@ fn toMatrix(m: zassimp.aiMatrix4x4) zm.Mat {
 
 We will need to add some code to the `Entity` struct to model the animation assigned to entities (if any). We will create a new struct
 named `EntityAnimation` which will host the associated animation index (from the model), the current frame, a flag to control if it has
-been started or not, and the maximum number of frames. Entities will have an optional value of that type and some functions to change the
-animation or progress to the next frame:
+been started or not, and the time stamp where current animation frame started. Entities will have an optional value of that type and a
+function to set the current animation:
 
 **File: src/eng/entity.zig**
 ```zig
 pub const EntityAnimation = struct {
     animationIdx: usize,
     currentFrame: usize,
-    maxFrames: usize,
+    frameStartTs: ?std.Io.Timestamp,
     started: bool,
 };
 
 pub const Entity = struct {
     animation: ?EntityAnimation = null,
     ...
-    pub fn nextFrame(self: *Entity) void {
-        if (self.animation) |*anim| {
-            if (anim.started) {
-                anim.currentFrame = (anim.currentFrame + 1) % anim.maxFrames;
-            }
-        }
-    }
-
-    pub fn setAnimation(self: *Entity, animationIdx: usize, maxFrames: usize, started: bool) void {
+    pub fn setAnimation(self: *Entity, io: std.Io, animationIdx: usize, started: bool) void {
+        const frameStartTs = if (started) std.Io.Clock.now(.awake, io) else null;
         self.animation = .{
             .animationIdx = animationIdx,
+            .frameStartTs = frameStartTs,
             .currentFrame = 0,
-            .maxFrames = maxFrames,
             .started = started,
         };
     }
@@ -1749,6 +1742,7 @@ const Game = struct {
     const BOB_ENTITY_ID: []const u8 = "BobEntity";
     ...
     bobEntity: ?*eng.ent.Entity = null,
+    maxFrames: usize = 0,
     ...
     pub fn init(self: *Game, engCtx: *eng.engine.EngCtx, arenaAlloc: std.mem.Allocator) !eng.engine.InitData {
         ...
@@ -1758,9 +1752,9 @@ const Game = struct {
         const bobEntity = try eng.ent.Entity.create(engCtx.allocator, BOB_ENTITY_ID, bobModel.id);
         errdefer bobEntity.cleanup(engCtx.allocator);
         self.bobEntity = bobEntity;
-        const maxFrames = bobModel.animations.items[0].frames.len;
+        self.maxFrames = bobModel.animations.items[0].frames.len;
         bobEntity.setPos(0.0, 0.0, 0.0);
-        bobEntity.setAnimation(0, maxFrames, true);
+        bobEntity.setAnimation(engCtx.io, 0, true);
         bobEntity.setPos(6.0, 0.0, -4.0);
         bobEntity.scale = 0.05;
         const standUp = zm.quatFromAxisAngle(zm.Vec{ 1.0, 0.0, 0.0, 0.0 }, std.math.degreesToRadians(90.0));
@@ -1786,7 +1780,7 @@ const Game = struct {
         _ = engCtx;
         _ = deltaSec;
         if (self.bobEntity) |bobEntity| {
-            bobEntity.nextFrame();
+            bobEntity.animation.?.currentFrame = (bobEntity.animation.?.currentFrame + 1) % self.maxFrames;
         }
     }
 };
