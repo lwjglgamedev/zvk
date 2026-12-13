@@ -28,20 +28,22 @@ pub const PlayerCtrl = struct {
         const playerEntity = self.player.entity;
 
         if (engCtx.wnd.isKeyPressed(.left)) {
-            col -= 1;
-            keyPressed = true;
             playerEntity.resetRotation();
             playerEntity.rotateY(std.math.degreesToRadians(-90.0));
+            if (origCol == 0) return;
+            col -= 1;
+            keyPressed = true;
         } else if (engCtx.wnd.isKeyPressed(.right)) {
             col += 1;
             keyPressed = true;
             playerEntity.resetRotation();
             playerEntity.rotateY(std.math.degreesToRadians(90.0));
         } else if (engCtx.wnd.isKeyPressed(.up)) {
-            row -= 1;
-            keyPressed = true;
             playerEntity.resetRotation();
             playerEntity.rotateY(std.math.degreesToRadians(180.0));
+            if (origRow == 0) return;
+            row -= 1;
+            keyPressed = true;
         } else if (engCtx.wnd.isKeyPressed(.down)) {
             row += 1;
             keyPressed = true;
@@ -53,11 +55,11 @@ pub const PlayerCtrl = struct {
             return;
         }
 
-        const gameLevel = gameCtx.gameLevel orelse return;
+        const gameLevel = if (gameCtx.gameLevel) |*level| level else return;
         if (gameLevel.getTileType(col, row) == .WALL) return;
 
-        if (gameCtx.getBox(col, row)) |box| {
-            if (gameCtx.moveBox(box, origCol, origRow, col, row)) {
+        if (gameLevel.getBox(col, row)) |box| {
+            if (gameLevel.moveBox(box, origCol, origRow, col, row)) {
                 self.switchAnimation(engCtx, playerEntity, .PUSHING);
                 self.playerMoving = true;
                 self.player.setDestination(col, row, BOX_SPEED);

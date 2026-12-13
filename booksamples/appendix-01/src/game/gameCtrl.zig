@@ -211,6 +211,9 @@ pub const GameCtrl = struct {
         if (self.playerCtrl) |*playerCtrl| {
             playerCtrl.update(deltaSec);
         }
+        if (self.gameCtx.gameLevel) |*level| {
+            level.updateBoxes(deltaSec);
+        }
         self.animCtrl.update(engCtx);
     }
 };
