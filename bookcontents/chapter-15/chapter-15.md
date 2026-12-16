@@ -110,7 +110,7 @@ In the same file we also need to update the `loadMaterials` function to handle t
 
 **File: src/eng/modelData.zig**
 ```zig
-pub fn loadMaterials(allocator: std.mem.Allocator, io:std.Io, path: []const u8) !std.ArrayList(MaterialData) {
+pub fn loadMaterials(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !std.ArrayList(MaterialData) {
     ...
     for (parsed.value.items) |materialData| {
         const ownedMaterialData = MaterialData{
@@ -724,7 +724,8 @@ In order to use lights in the shaders we need to modify the `RenderLight` struct
 ```zig
 const DESC_ID_LIGHTS = "RENDER_LIGHT_DESC_ID_LIGHTS";
 const DESC_ID_SCENE_INFO = "RENDER_LIGHT_DESC_ID_SCENE_INFO";
-const SCENE_INFO_BYTES_SIZE: u32 = 32;...
+const SCENE_INFO_BYTES_SIZE: u32 = 32;
+...
 pub const RenderLight = struct {
     buffsLights: []vk.buf.VkBuffer,
     buffsSceneInfo: []vk.buf.VkBuffer,
@@ -744,7 +745,7 @@ pub const RenderLight = struct {
         self.descLayoutAtt.cleanup(vkCtx);
         self.descLayoutArr.cleanup(vkCtx);
         self.descLayoutScene.cleanup(vkCtx);
-        ....
+        ...
     }
 
     pub fn create(

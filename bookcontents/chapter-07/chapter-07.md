@@ -401,7 +401,7 @@ zFar=50.0
 zNear=1.0
 ```
 
-We are also going to introduce a new concept for the engine that will allow us to define game entities and use the same `VkModel` to render
+We are also going to introduce a new concept for the engine that will allow us to define game entities and use the same `VulkanModel` to render
 multiple elements. Instead of directly rendering models, we will have entities which have some properties, such as their scale, position
 and rotation and will be associated with a model. They can model a player, NPCs or scene objects and will be managed by a struct named
 `Entity`. It will be included in the `src/eng/entity.zig` (Remember to include it in `mod.zig` file:

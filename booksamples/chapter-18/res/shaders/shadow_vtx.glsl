@@ -9,7 +9,7 @@
 struct Vertex {
     vec3 inPos;
     vec2 inTextCoords;
-    vec3 inNoral ;
+    vec3 inNormal;
     vec3 inTangent;
     vec3 inBitangent;
 };
