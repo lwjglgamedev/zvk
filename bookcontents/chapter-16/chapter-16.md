@@ -355,7 +355,8 @@ render the scene from the light point of view for each shadow split. That inform
 be a multi-layered image, with each layer storing information for a cascade shadow. One approach to achieve this is to render the scene,
 from the light point of view for each of the cascades individually. We would be rendering the scene as many times as cascade splits we have,
 storing the depth information for each split in a layer. We can do this much better, we could achieve the same results just submitting
-the drawing commands for the scene elements once, by using multi-view render.
+the drawing commands for the scene elements once, by using multi-view render. The set of views (and thus the layers written) is selected
+with a bitmask named `viewMask`, which we will examine in detail below.
 
 The `RenderShadow` struct (defined also in the `src/eng/renderShadow.zig` file) starts like this:
 
@@ -494,7 +495,7 @@ pub const RenderShadow = struct {
                 .attribute_description = @constCast(&eng.rscn.VtxBuffDesc.attribute_description)[0..],
                 .binding_description = eng.rscn.VtxBuffDesc.binding_description,
             },
-            .viewMask = 0b111, // 3 cascades = bits 0,1,2 set
+            .viewMask = 0b111,
         };
 
         var vkPipeline = try vk.pipe.VkPipeline.create(allocator, vkCtx, &vkPipelineCreateInfo);
@@ -520,12 +521,28 @@ attachments in this case:
 - One attachment for depth testing, as in the `RenderScn` struct. This attachment has `vulkan.Format.d32_sfloat` (`VK_FORMAT_D32_SFLOAT`)
 and we will not need to store its contents after we have finished the shadow render stage.
 - One attachment that will store depth and depth squared values. This attachment will be used in lighting phase to calculate
-if fragments are in shadow. We will handle this as a color attachment using the `vulkan.Format.r32g32_sfloat` (`VK_FORMAT_R32G32_SFLOAT`) format. We will 
-refer to this attachment as VSM attachment.
+if fragments are in shadow. We will handle this as a color attachment using the `vulkan.Format.r32g32_sfloat` (`VK_FORMAT_R32G32_SFLOAT`)
+format.
 
-You may have noticed that we have new arguments in the `VkPipelineCreateInfo` struct: `viewMask`. We will be rendering to multiple views.
-This parameter will allow us to define how many of them we will need. In order to be able to do that, we will need to render with as many
-layers as views we set here in the pipeline creation. We will see how this is implemented later on.
+You may have noticed that we have a new argument in the `VkPipelineCreateInfo` struct: `viewMask`. Let's look at what it does and why we
+need it.
+
+### Multiview rendering and the purpose of `viewMask`
+
+Vulkan's *multiview* feature lets a single draw command be executed for several views at once. Each view runs the vertex and fragment
+stages with its own view index (`gl_ViewIndex`) and writes to its own array layer of the attached 2D array images, while sharing the same
+descriptor sets and draw call submission. The views participating in rendering are selected through the `viewMask` bitmask where every set
+bit enables one view, and the bit position is the view index that shaders read as `gl_ViewIndex`. Here we use `.viewMask = 0b111` (bits 0,
+1 and 2), so three views are active, numbered 0, 1 and 2 — one for each shadow cascade.
+
+The mask must be specified in two places and must agree between them:
+
+- In the graphics pipeline, through `VkPipelineRenderingCreateInfo::viewMask` (`src/eng/vk/vkPipeline.zig`). Being part of the pipeline
+  state, it declares how many views the pipeline is compiled to handle.
+- In `VkRenderingInfo::viewMask`, when we call `vkCmdBeginRendering` (`src/eng/renderShadow.zig`). This is what actually activates those
+  views for a particular render pass instance.
+
+To use multiview, we also need to enable the `multiview` device feature, which we will see in the final section of this chapter.
 
 The rest of the code is quite similar to the other render classes defined before, we create the attachments, shaders,
 descriptor sets associated to the uniforms / buffers used in the shader and the pipeline.
@@ -724,6 +741,8 @@ device.cmdBindDescriptorSets(
 The function is quite similar to the one used in the `RenderScn` struct, with the following differences:
 
 - We update cascade shadow maps information.
+- We pass `view_mask = 0b111` in `RenderingInfo` (matching the pipeline's `viewMask`), so this single `cmdBeginRendering` / `cmdEndRendering`
+  pair renders to all three layers of the array attachments at once. Since `view_mask` is non-zero, `layer_count` is ignored.
 - We do not need to render opaque elements first since we will not be using blending, we will just discard fragments below a certain
 transparent threshold.
 
@@ -952,9 +971,10 @@ void main()
 }
 ```
 
-The interesting part comes from in the `GL_EXT_multiview` extension that allows rendering to multiple views simultaneously in a single draw
-call. We will do as many renders as cascade shadow maps are, in order to access the proper cascade projection view matrices we use the 
-`gl_ViewIndex` which will act as an index which models the render iteration we are in.
+The interesting part comes from the `GL_EXT_multiview` extension, which makes the GPU execute the shader once for each view enabled by
+`viewMask` (here views 0, 1 and 2), even though we submit each draw call only once. `gl_ViewIndex` holds the current view index (0, 1 or
+2), so we use it to select the matching cascade's projection-view matrix from `projViewMatrices`. That same index determines which array
+layer of the shadow attachments receives the fragment's result, giving us one cascade depth map per layer in a single render pass.
 
 The fragment shader, `shadow_frg.glsl`, is defined like this:
 
@@ -1669,7 +1689,7 @@ zNear=0.5
 ...
 ```
 
-In the `VkDevice` struct we need to enable the multi view feature:
+In the `VkDevice` struct we need to enable the multi view feature, which is required in order to use a non-zero `viewMask`:
 
 **File: src/eng/vk/vkDevice.zig**
 ```zig
@@ -1690,7 +1710,8 @@ pub const VkDevice = struct {
 };
 ```
 
-We will modify `VkPipelineCreateInfo` and `VkPipeline` structs so we can create pipelines which can support multi view:
+We will modify `VkPipelineCreateInfo` and `VkPipeline` structs so we can pass the `viewMask` down to `VkPipelineRenderingCreateInfo`,
+allowing pipelines to be created for multiple views:
 
 **File: src/eng/vk/vkPipeline.zig**
 ```zig

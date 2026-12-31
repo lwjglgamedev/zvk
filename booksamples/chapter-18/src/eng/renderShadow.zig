@@ -325,7 +325,7 @@ pub const RenderShadow = struct {
                 .attribute_description = @constCast(&eng.rscn.VtxBuffDesc.attribute_description)[0..],
                 .binding_description = eng.rscn.VtxBuffDesc.binding_description,
             },
-            .viewMask = 0b111, // 3 cascades = bits 0,1,2 set
+            .viewMask = 0b111,
         };
 
         var vkPipeline = try vk.pipe.VkPipeline.create(allocator, vkCtx, &vkPipelineCreateInfo);
