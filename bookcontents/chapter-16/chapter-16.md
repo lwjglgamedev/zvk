@@ -337,50 +337,6 @@ fn orthoVulkan(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32
         .{ (left + right) / (left - right), (bottom + top) / (bottom - top), near / (near - far), 1.0 },
     };
 }
-
-        const lightView = zm.lookAtRh(shadowCamPos, frustumCenter, up);
-        const far = maxExtents[2] - minExtents[2];
-        var lightOrtho = orthoVulkan(minExtents[0], maxExtents[0], minExtents[1], maxExtents[1], 0.0, far);
-
-        // Stabilize shadow
-        var shadowOrigin = zm.f32x4(0, 0, 0, 1);
-        shadowOrigin = zm.mul(shadowOrigin, zm.mul(lightView, lightOrtho));
-        const scale = shadowMapSize / 2.0;
-        shadowOrigin = zm.f32x4(shadowOrigin[0] * scale, shadowOrigin[1] * scale, shadowOrigin[2] * scale, shadowOrigin[3]);
-
-        const roundedOrigin = zm.round(shadowOrigin);
-        var roundOffset = roundedOrigin - shadowOrigin;
-        roundOffset = roundOffset * @as(@Vector(4, f32), @splat(2.0 / shadowMapSize));
-
-        roundOffset = zm.f32x4(
-            roundOffset[0],
-            roundOffset[1],
-            0,
-            0,
-        );
-
-        lightOrtho[3][0] += roundOffset[0];
-        lightOrtho[3][1] += roundOffset[1];
-
-        const cascadeData = &cascadeShadows[i];
-        cascadeData.splitDist = (nearClip + splitDist * clipRange) * -1.0;
-
-        cascadeData.projViewMatrix = zm.mul(lightView, lightOrtho);
-
-        lastSplitDist = cascadeSplits[i];
-        ...
-    }
-    ...
-}
-...
-fn orthoVulkan(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32) zm.Mat {
-    return .{
-        .{ 2.0 / (right - left), 0.0, 0.0, 0.0 },
-        .{ 0.0, 2.0 / (top - bottom), 0.0, 0.0 },
-        .{ 0.0, 0.0, 1.0 / (near - far), 0.0 },
-        .{ (left + right) / (left - right), (bottom + top) / (bottom - top), near / (near - far), 1.0 },
-    };
-}
 ```
 
 We first position the shadow camera along the light direction. We will use this to calculate the light view matrix with the `up` vector
